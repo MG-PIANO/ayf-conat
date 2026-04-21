@@ -1,0 +1,251 @@
+{
+  "header": {
+    "vision": "Vision",
+    "program": "Programme",
+    "logistics": "Logistique",
+    "visas": "Visas",
+    "register": "S'INSCRIRE",
+    "language": "FR / EN"
+  },
+  "hero": {
+    "eventTag": "Événement International • Brazzaville 2026",
+    "titleLine1": "African Youth Festival",
+    "titleLine2": "& Convention Nationale",
+    "titleLine3": "FGBMFI Congo",
+    "titleLine4": "Du 28 au 31 octobre 2026 . Brazzaville, République du Congo",
+    "titleHighlight": "Thème : Année de la Percée et de l’Accélération",
+    "description": "",
+    "ayf": {
+      "title": "AYF 2026",
+      "description": "African Youth Festival : un rassemblement de la jeunesse africaine venue de tout le continent pour témoigner de l’impact de Dieu"
+    },
+    "conat": {
+      "title": "CONAT 2026",
+      "description": "La Convention Nationale FGBMFI Congo : un rendez-vous national de leaders engagés pour témoigner, s’équiper et proclamer la puissance de Jésus dans notre nation"
+    },
+    "registerButton": "S'INSCRIRE À L'ÉVÉNEMENT",
+    "agendaButton": "CONSULTER L'AGENDA",
+    "days": "Jours",
+    "hours": "Hrs",
+    "mins": "Min",
+    "secs": "Sec"
+  },
+  "vision": {
+    "tagline": "Notre Identité Double",
+    "title": "AYF & CONAT : ",
+    "titleSynergy": "Quand l’expérience rencontre",
+    "titleAnd": " la relève",
+    "titleTransmission": " la mission progresse",
+    "conat": {
+      "title": "CONAT — Convention Nationale FGBMFI Congo",
+      "description": "Temps institutionnel et spirituel des chapitres et des leaders nationaux. Objectif : témoigner de l amour de Dieu pour ce qu Il accomplit pour la nation, consolider l œuvre, renforcer l impact et affermir la direction stratégique pour la République du Congo."
+    },
+    "ayf": {
+      "title": "AYF — African Youth Festival",
+      "description": "Rassemblement continental de la jeunesse de la Communauté Internationale des Hommes d Affaires du Plein Évangile (FGBMFI).Objectif : édifier, fortifier et envoyer une génération engagée dans la vision de la Communauté, prête à porter l Évangile et à influencer sa génération."
+    },
+    "year": "Année Charnière",
+    "delegates": "Délégués Africains",
+    "nations": "Nations Représentées",
+    "quote": "Unir deux générations de leaders pour une transformation durable de l'Afrique.",
+    "impact": {
+      "conat": {
+        "title": "Impact CONAT",
+        "description": "Réseautage Senior"
+      },
+      "ayf": {
+        "title": "Impact AYF",
+        "description": "Innovation Jeunesse"
+      }
+    }
+  },
+  "program": {
+    "tagline": "Notre Agenda",
+    "title": "4 Piliers d'Impact",
+    "description": "Un programme holistique pour transformer votre vie spirituelle et professionnelle."
+  },
+  "pillars": {
+    "spiritual": {
+      "title": "SPIRITUEL",
+      "description": "Plénières, louange et visitation divine pour un renouveau spirituel profond."
+    },
+    "leadership": {
+      "title": "LEADERSHIP",
+      "description": "Masterclasses et entrepreneuriat intègre pour former les leaders de demain."
+    },
+    "cultural": {
+      "title": "CULTUREL",
+      "description": "Concerts gospel et immersion dans la riche gastronomie congolaise."
+    },
+    "impact": {
+      "title": "IMPACT",
+      "description": "Networking B2B et projets communautaires à portée continentale."
+    }
+  },
+  "logistics": {
+    "tagline": "Hébergement & Mobilité",
+    "title": "Hub Logistique Officiel",
+    "description": "Nous avons sélectionné les meilleurs établissements de Brazzaville pour garantir votre confort et votre sécurité.",
+    "shuttleNote": "Navettes Incluses",
+    "shuttleRoute": "Maya Maya → Hôtels → Palais",
+    "nightFrom": "Nuitée dès",
+    "committeeChoice": "Choix du Comité",
+    "importantNote": "Note importante :",
+    "noteContent": "Cette liste ne constitue pas un répertoire exhaustif des établissements hôteliers disponibles à Brazzaville. D'autres hôtels proposent des tarifs variables, allant de <strong>25 000 FCFA (environ 50 USD) à 100 000 FCFA</strong> et au-delà, selon les prestations et le standing souhaités. Les participants sont invités à effectuer leurs réservations en fonction de leur budget et de leurs préférences, en contactant directement les établissements de leur choix.",
+    "helpTitle": "Besoin d'aide pour réserver ?",
+    "helpDescription": "Notre équipe logistique peut vous assister dans vos démarches d'hébergement.",
+    "contactCommittee": "CONTACTER LE COMITÉ",
+    "categories": {
+      "a": {
+        "title": "Hôtels",
+        "subtitle": "<strong>Chambres de 90 000 FCFA à 210 000 FCFA</strong>"
+      },
+      "b": {
+        "title": "",
+        "subtitle": "<strong>Chambres de 80 000 FCFA à 160 000 FCFA</strong>"
+      },
+      "c": {
+        "title": "",
+        "subtitle": "<strong>Chambres de 35 000 FCFA à 80 000 FCFA</strong>"
+      },
+      "d": {
+        "title": "",
+        "subtitle": "<strong>Chambres de 30 000 FCFA à 50 000 FCFA</strong>"
+      }
+    },
+    "seeMoreHotels": "Voir plus d'hôtels",
+    "seeLessHotels": "Voir moins",
+    "bookNow": "Réserver",
+    "about": "environ {usd} USD"
+  },
+  "visas": {
+    "title": "Facilités d'Entrée & Visas",
+    "description": "Trois procédures simples selon votre pays de provenance.",
+    "exempted": {
+      "title": "01. Exemptés",
+      "description": "Pays de la <strong>CEMAC</strong> (Cameroun, Centrafrique, Gabon, Guinée Éq., Tchad) et pays ayant des accords bilatéraux.",
+      "tag": "Pas de visa requis"
+    },
+    "withEmbassy": {
+      "title": "02. Avec Ambassade",
+      "description": "Pour les pays disposant d'une <strong>Ambassade ou Consulat</strong> du Congo. La demande doit se faire sur place.",
+      "tag": "Visa via Ambassade"
+    },
+    "withoutEmbassy": {
+      "title": "03. Sans Ambassade",
+      "description": "Procedure <strong>CID</strong> (Visa à l'arrivée). Nous émettons une lettre d'invitation pour faciliter l'embarquement.",
+      "tag": "Procédure CID (50 USD)"
+    },
+    "health": {
+      "title": "Santé Obligatoire",
+      "description": "Vaccin contre la <strong>Fièvre Jaune</strong> obligatoire (carnet original exigé à l'entrée).",
+      "tag": "Carnet Jaune Requis"
+    }
+  },
+  "footer": {
+    "description": "Empowering marketplace leaders since 1952. Unissant les hommes d'affaires du plein évangile pour un impact global.",
+    "navigation": "Navigation",
+    "visionLink": "Vision & Mission",
+    "programLink": "Programme Détaillé",
+    "logisticsLink": "Hôtels & Transport",
+    "visasLink": "Infos Visas & Santé",
+    "contact": "Contact",
+    "newsletter": "Newsletter",
+    "newsletterText": "Recevez les dernières mises à jour du comité d'organisation.",
+    "privacy": "Confidentialité",
+    "legal": "Mentions Légales",
+    "copyright": "© 2026 AYF & CONAT BRAZZAVILLE"
+  },
+  "dashboard": {
+    "step": "Étape",
+    "of": "sur",
+    "completed": "Complété à",
+    "progress": "Progression",
+    "earlyBird": "Early Bird Deadline",
+    "days": "Jours",
+    "hours": "Hrs",
+    "personalInfo": "Informations Personnelles",
+    "logisticsTravel": "Logistique & Voyage",
+    "securePayment": "Paiement Sécurisé",
+    "finalConfirmation": "Confirmation Finale",
+    "fullName": "Nom Complet",
+    "phone": "Téléphone",
+    "birthDate": "Date de Naissance",
+    "registrationType": "Type d'inscription",
+    "individual": "Individuel",
+    "nation": "Nation",
+    "continueLogistics": "Continuer vers la Logistique",
+    "countryResidence": "Pays de Résidence",
+    "selectCountry": "Sélectionnez votre pays...",
+    "countryHelp": "Nous utilisons ceci pour identifier vos besoins en visa CID.",
+    "travelDocument": "Document de Voyage",
+    "passportUpload": "Veuillez télécharger une copie de votre passeport (page photo) pour la pré-approbation CID.",
+    "chooseFile": "CHOISIR UN FICHIER",
+    "fileSelected": "FICHIER SÉLECTIONNÉ",
+    "previous": "Précédent",
+    "continuePayment": "Continuer au Paiement",
+    "saving": "ENREGISTREMENT...",
+    "infoSaved": "Informations Enregistrées !",
+    "proceedPayment": "Vos informations ont été enregistrées avec succès. Veuillez procéder au paiement.",
+    "amountDetails": "Détails du montant",
+    "registrationFee": "Inscription",
+    "processingFees": "Frais de traitement (5%)",
+    "totalToPay": "Total à payer",
+    "choosePaymentMethod": "Choisissez votre méthode de paiement",
+    "bankTransfer": "Virement Bancaire",
+    "recommended": "Recommandé - Aucun frais supplémentaire",
+    "priority": "PRIORITÉ",
+    "bankDetails": "Coordonnées Bancaires",
+    "bank": "Banque :",
+    "accountHolder": "Bénéficiaire :",
+    "reference": "Référence :",
+    "importantInstructions": "Instructions importantes :",
+    "useExactDetails": "Utilisez exactement ces coordonnées bancaires",
+    "includeReference": "Incluez la référence",
+    "keepReceipt": "Conservez le reçu de virement pour validation",
+    "proofOfPayment": "Preuve de paiement *",
+    "uploadProof": "Téléchargez une capture d'écran ou une photo de votre reçu/avis de virement",
+    "upload": "TÉLÉCHARGER UNE PREUVE",
+    "finalizeRegistration": "FINALISER MON INSCRIPTION",
+    "finalizing": "FINALISATION EN COURS...",
+    "onlinePayment": "Paiement en ligne",
+    "creditCard": "Carte bancaire, PayPal, Stripe",
+    "configurationMessage": "Nous sommes en pleine configuration, cette option sera bientôt disponible.",
+    "securePaymentText": "Paiement 100% sécurisé • Toutes les transactions sont cryptées",
+    "backToForm": "Retour au formulaire",
+    "registrationCompleted": "Inscription Finalisée !",
+    "confirmationSent": "Un email de confirmation vient d'être envoyé à",
+    "nextSteps": "Prochaines étapes :",
+    "checkInbox": "Vérifiez votre boîte de réception (et vos spams)",
+    "validationTime": "Notre équipe validera manuellement votre paiement sous 24-48h",
+    "logisticsInfo": "Vous recevrez ensuite les informations logistiques complètes",
+    "contactIfNoEmail": "Contactez-nous si vous ne recevez pas l'email dans les 10 minutes",
+    "referenceNumber": "Votre numéro de référence",
+    "keepReference": "Conservez ce numéro pour toute communication avec notre équipe",
+    "backToHome": "RETOUR À L'ACCUEIL",
+    "newRegistration": "Effectuer une nouvelle inscription"
+  },
+  "hotelDescriptions": {
+  "hilton": "Hôtel de luxe avec vue panoramique sur Brazzaville et équipements haut de gamme",
+  "radisson": "Hôtel de prestige international en bordure du fleuve Congo",
+  "kempinski": "Élégance européenne au cœur de la ville, offrant un service raffiné",
+  "lancaster": "Le summum de l'élégance au centre-ville de Brazzaville",
+  "elbo": "Suites luxueuses avec services VIP et espaces privatifs exclusifs",
+  "pefaco": "Luxe 5 étoiles face à l'aéroport avec service VIP complet",
+  "ghs": "Hôtel moderne en centre-ville avec équipements de conférence complets",
+  "mikhaels": "Design contemporain et service personnalisé",
+  "olympic": "Hôtel historique offrant une vue imprenable",
+  "leon": "Chambres spacieuses pour un séjour serein",
+  "edmonds": "Ambiance familiale et services essentiels dans un cadre chaleureux",
+  "murex": "Hôtel fonctionnel avec excellent rapport qualité-prix",
+  "kingmaya": "Proche des commodités et des transports pour une grande praticité",
+  "laroche": "Cadre agréable et personnel accueillant pour un séjour paisible",
+  "hippocamp": "Atmosphère unique avec un jardin tropical et piscine",
+  "easyhome": "Solution économique et fonctionnelle pour les longs séjours",
+  "verda": "Hébergement économique et pratique en situation centrale",
+  "gardenia": "Petit hôtel convivial avec jardin et terrasse ombragée",
+  "brazza": "Hôtel typique au cœur de Brazzaville, charme local authentique",
+  "royal": "Confort basique à prix abordable pour séjour économique",
+  "aeroport": "Idéal pour les arrivées et départs tardifs, à proximité immédiate de l'aéroport"
+}
+}

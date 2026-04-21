@@ -1,0 +1,10 @@
+<IfModule mod_headers.c>
+    Header set Access-Control-Allow-Origin "*"
+    Header set Access-Control-Allow-Methods "GET, OPTIONS"
+    Header set Access-Control-Allow-Headers "Content-Type"
+</IfModule>
+
+# Permettre l'affichage des images
+<FilesMatch "\.(png|jpg|jpeg|gif|pdf)$">
+    Header set Access-Control-Allow-Origin "*"
+</FilesMatch>

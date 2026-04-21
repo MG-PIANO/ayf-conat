@@ -1,0 +1,5 @@
+{
+  "name": "Event Registration & Payment Flow",
+  "description": "A comprehensive, responsive multi-step registration system including travel details, secure payment methods, and an administrative dashboard for payment verification, featuring a sleek dark-mode UI.",
+  "requestFramePermissions": []
+}

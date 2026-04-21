@@ -1,0 +1,191 @@
+import React, { useState, useEffect } from 'react';
+import { LanguageProvider } from './contexts/LanguageContext';
+import { AdminProvider } from './contexts/AdminContext';
+import Header from './components/Header';
+import Hero from './components/Hero';
+import Vision from './components/Vision';
+import Program from './components/Program';
+import LogisticsHub from './components/LogisticsHub';
+import VisaPortal from './components/VisaPortal';
+import RegistrationForm from './components/RegistrationForm';
+import AdminLogin from './pages/AdminLogin';
+import AdminDashboard, { hideHeader } from './pages/AdminDashboard'; // ← Import avec hideHeader
+import LogistiqueLogin from './pages/LogistiqueLogin';
+import LogistiqueDashboard from './pages/LogistiqueDashboard';
+import Footer from './components/Footer';
+import ErrorDisplay from './components/ErrorDisplay';
+import WhatsAppContact from './components/WhatsAppContact';
+
+const AppContent: React.FC = () => {
+  const [currentView, setCurrentView] = useState<'home' | 'formulaire' | 'error' | 'admin-login' | 'admin-dashboard' | 'logistique-login' | 'logistique-dashboard'>('home');
+
+  useEffect(() => {
+    const handleHashChange = () => {
+      const hash = window.location.hash;
+      console.log('Hash changed:', hash);
+      
+      if (hash === '#formulaire') {
+        setCurrentView('formulaire');
+      } else if (hash === '#admin') {
+        setCurrentView('admin-login');
+      } else if (hash === '#admin-dashboard') {
+        setCurrentView('admin-dashboard');
+      } else if (hash === '#logistique-admin') {
+        setCurrentView('logistique-login');
+      } else if (hash === '#logistique-dashboard') {
+        setCurrentView('logistique-dashboard');
+      } else if (hash === '#error') {
+        setCurrentView('error');
+      } else if (['#vision', '#programme', '#logistique', '#visas', ''].includes(hash)) {
+        setCurrentView('home');
+      }
+    };
+
+    window.addEventListener('hashchange', handleHashChange);
+    
+    // Auto-detect payment return
+    const urlParams = new URLSearchParams(window.location.search);
+    if (urlParams.get('status') || urlParams.get('transid') || urlParams.get('transID')) {
+      setCurrentView('formulaire');
+    } else {
+      handleHashChange();
+    }
+
+    return () => window.removeEventListener('hashchange', handleHashChange);
+  }, []);
+
+  const navigateTo = (view: 'home' | 'formulaire' | 'error' | 'admin' | 'admin-dashboard', hash?: string) => {
+    console.log('Navigation vers:', view);
+    
+    if (hash !== undefined) {
+      window.location.hash = hash;
+    } else {
+      switch (view) {
+        case 'formulaire':
+          window.location.hash = '#formulaire';
+          break;
+        case 'admin':
+          window.location.hash = '#admin';
+          break;
+        case 'admin-dashboard':
+          window.location.hash = '#admin-dashboard';
+          break;
+        case 'logistique-admin':
+          window.location.hash = '#logistique-admin';
+          break;
+        case 'logistique-dashboard':
+          window.location.hash = '#logistique-dashboard';
+          break;
+        case 'error':
+          window.location.hash = '#error';
+          break;
+        default:
+          window.location.hash = '';
+      }
+    }
+    
+    if (view === 'admin') {
+      setCurrentView('admin-login');
+    } else if (view === 'admin-dashboard') {
+      setCurrentView('admin-dashboard');
+    } else if (view === 'logistique-admin') {
+      setCurrentView('logistique-login');
+    } else if (view === 'logistique-dashboard') {
+      setCurrentView('logistique-dashboard');
+    } else {
+      setCurrentView(view as any);
+    }
+  };
+
+  // Déterminer si le header doit être affiché
+  const shouldShowHeader = currentView !== 'admin-dashboard' && currentView !== 'logistique-dashboard';
+
+  return (
+    <div className="min-h-screen flex flex-col bg-slate-50">
+      {/* Header conditionnel */}
+      {shouldShowHeader && (
+        <Header 
+          onNavigate={(hash) => navigateTo('home', hash)} 
+          onDashboard={() => navigateTo('formulaire')}
+          onAdmin={() => navigateTo('admin')}
+        />
+      )}
+      
+      <main className="flex-grow">
+        {currentView === 'home' && (
+          <>
+            <Hero onJoin={() => navigateTo('formulaire')} />
+            <Vision />
+            <Program />
+            <LogisticsHub />
+            <VisaPortal />
+          </>
+        )}
+
+        {currentView === 'formulaire' && (
+          <div className="py-24 bg-[#0A192F] min-h-screen">
+            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+              <button 
+                onClick={() => navigateTo('home')}
+                className="mb-8 flex items-center gap-2 text-slate-400 hover:text-white transition-colors font-bold group"
+              >
+                <svg className="w-5 h-5 group-hover:-translate-x-1 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"></path>
+                </svg>
+                RETOUR À L'ACCUEIL
+              </button>
+              <RegistrationForm />
+            </div>
+          </div>
+        )}
+
+        {currentView === 'admin-login' && (
+          <div className="min-h-screen bg-[#0A192F]">
+            <AdminLogin />
+          </div>
+        )}
+
+        {currentView === 'admin-dashboard' && (
+          <div className="min-h-screen bg-[#0A192F]">
+            <AdminDashboard />
+          </div>
+        )}
+
+        {currentView === 'logistique-login' && (
+          <div className="min-h-screen bg-slate-50">
+            <LogistiqueLogin onNavigate={(hash) => navigateTo('home', hash)} />
+          </div>
+        )}
+
+        {currentView === 'logistique-dashboard' && (
+          <div className="min-h-screen bg-slate-50">
+            <LogistiqueDashboard onNavigate={(hash) => navigateTo('home', hash)} />
+          </div>
+        )}
+
+        {currentView === 'error' && (
+          <div className="bg-white min-h-[80vh] flex items-center justify-center pt-20">
+            <ErrorDisplay onBack={() => navigateTo('home')} />
+          </div>
+        )}
+      </main>
+
+      {/* Bouton WhatsApp flottant (visible partout sauf admin) */}
+      {shouldShowHeader && <WhatsAppContact />}
+
+      <Footer />
+    </div>
+  );
+};
+
+const App: React.FC = () => {
+  return (
+    <LanguageProvider>
+      <AdminProvider>
+        <AppContent />
+      </AdminProvider>
+    </LanguageProvider>
+  );
+};
+
+export default App;

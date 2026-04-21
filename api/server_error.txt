@@ -1,0 +1,100 @@
+Stack trace:
+#0 {main}
+  thrown in C:\wamp64\www\conat_ayf\api\upload_file.php on line 8
+[03-Mar-2026 01:19:30 UTC] PHP Warning:  require_once(config.php): Failed to open stream: No such file or directory in C:\wamp64\www\conat_ayf\api\upload_file.php on line 8
+[03-Mar-2026 01:19:30 UTC] PHP Stack trace:
+[03-Mar-2026 01:19:30 UTC] PHP   1. {main}() C:\wamp64\www\conat_ayf\api\upload_file.php:0
+[03-Mar-2026 01:19:30 UTC] PHP Fatal error:  Uncaught Error: Failed opening required 'config.php' (include_path='.;C:\php\pear') in C:\wamp64\www\conat_ayf\api\upload_file.php:8
+Stack trace:
+#0 {main}
+  thrown in C:\wamp64\www\conat_ayf\api\upload_file.php on line 8
+[03-Mar-2026 01:24:12 UTC] PHP Warning:  require_once(config.php): Failed to open stream: No such file or directory in C:\wamp64\www\conat_ayf\api\upload_file.php on line 8
+[03-Mar-2026 01:24:12 UTC] PHP Stack trace:
+[03-Mar-2026 01:24:12 UTC] PHP   1. {main}() C:\wamp64\www\conat_ayf\api\upload_file.php:0
+[03-Mar-2026 01:24:12 UTC] PHP Fatal error:  Uncaught Error: Failed opening required 'config.php' (include_path='.;C:\php\pear') in C:\wamp64\www\conat_ayf\api\upload_file.php:8
+Stack trace:
+#0 {main}
+  thrown in C:\wamp64\www\conat_ayf\api\upload_file.php on line 8
+[03-Mar-2026 01:32:44 UTC] PHP Warning:  require_once(config.php): Failed to open stream: No such file or directory in C:\wamp64\www\conat_ayf\api\upload_file.php on line 8
+[03-Mar-2026 01:32:44 UTC] PHP Stack trace:
+[03-Mar-2026 01:32:44 UTC] PHP   1. {main}() C:\wamp64\www\conat_ayf\api\upload_file.php:0
+[03-Mar-2026 01:32:44 UTC] PHP Fatal error:  Uncaught Error: Failed opening required 'config.php' (include_path='.;C:\php\pear') in C:\wamp64\www\conat_ayf\api\upload_file.php:8
+Stack trace:
+#0 {main}
+  thrown in C:\wamp64\www\conat_ayf\api\upload_file.php on line 8
+[03-Mar-2026 01:48:18 UTC] PHP Fatal error:  Uncaught Error: Class "Endroid\QrCode\ErrorCorrectionLevel" not found in C:\wamp64\www\conat_ayf\api\generate_qr.php:57
+Stack trace:
+#0 C:\wamp64\www\conat_ayf\api\generate_qr.php(97): saveQRCodeToFile('32', Array)
+#1 {main}
+  thrown in C:\wamp64\www\conat_ayf\api\generate_qr.php on line 57
+[03-Mar-2026 02:13:09 UTC] PHP Fatal error:  Uncaught Error: Class "Endroid\QrCode\ErrorCorrectionLevel" not found in C:\wamp64\www\conat_ayf\api\generate_qr.php:58
+Stack trace:
+#0 C:\wamp64\www\conat_ayf\api\generate_qr.php(98): saveQRCodeToFile('34', Array)
+#1 {main}
+  thrown in C:\wamp64\www\conat_ayf\api\generate_qr.php on line 58
+[03-Mar-2026 02:31:26 UTC] PHP Fatal error:  Uncaught Error: Class "Endroid\QrCode\ErrorCorrectionLevel" not found in C:\wamp64\www\conat_ayf\api\generate_qr.php:58
+Stack trace:
+#0 C:\wamp64\www\conat_ayf\api\generate_qr.php(98): saveQRCodeToFile(34, Array)
+#1 {main}
+  thrown in C:\wamp64\www\conat_ayf\api\generate_qr.php on line 58
+[03-Mar-2026 02:32:10 UTC] PHP Fatal error:  Uncaught Error: Class "Endroid\QrCode\ErrorCorrectionLevel" not found in C:\wamp64\www\conat_ayf\api\generate_qr.php:58
+Stack trace:
+#0 C:\wamp64\www\conat_ayf\api\generate_qr.php(98): saveQRCodeToFile(34, Array)
+#1 {main}
+  thrown in C:\wamp64\www\conat_ayf\api\generate_qr.php on line 58
+[03-Mar-2026 02:38:59 UTC] PHP Fatal error:  Uncaught Error: Class "Endroid\QrCode\ErrorCorrectionLevel" not found in C:\wamp64\www\conat_ayf\api\generate_qr.php:83
+Stack trace:
+#0 C:\wamp64\www\conat_ayf\api\generate_qr.php(123): saveQRCodeToFile(34, Array)
+#1 {main}
+  thrown in C:\wamp64\www\conat_ayf\api\generate_qr.php on line 83
+[03-Mar-2026 02:39:05 UTC] PHP Fatal error:  Uncaught Error: Class "Endroid\QrCode\ErrorCorrectionLevel" not found in C:\wamp64\www\conat_ayf\api\generate_qr.php:83
+Stack trace:
+#0 C:\wamp64\www\conat_ayf\api\generate_qr.php(123): saveQRCodeToFile(34, Array)
+#1 {main}
+  thrown in C:\wamp64\www\conat_ayf\api\generate_qr.php on line 83
+[03-Mar-2026 02:58:53 UTC] PHP Fatal error:  Uncaught Error: Class "Endroid\QrCode\ErrorCorrectionLevel" not found in C:\wamp64\www\conat_ayf\api\generate_qr.php:122
+Stack trace:
+#0 {main}
+  thrown in C:\wamp64\www\conat_ayf\api\generate_qr.php on line 122
+[06-Mar-2026 00:31:13 UTC] Erreur chargement fili??res: SQLSTATE[42S22]: Column not found: 1054 Champ 'est_actif' inconnu dans where clause
+[06-Mar-2026 00:31:13 UTC] Erreur chargement configurations: SQLSTATE[42S02]: Base table or view not found: 1146 La table 'isgi_systeme.configurations' n'existe pas
+[06-Mar-2026 00:32:56 UTC] Erreur chargement fili??res: SQLSTATE[42S22]: Column not found: 1054 Champ 'est_actif' inconnu dans where clause
+[06-Mar-2026 00:32:56 UTC] Erreur chargement configurations: SQLSTATE[42S02]: Base table or view not found: 1146 La table 'isgi_systeme.configurations' n'existe pas
+[06-Mar-2026 00:33:08 UTC] Erreur chargement configurations: SQLSTATE[42S02]: Base table or view not found: 1146 La table 'isgi_systeme.configurations' n'existe pas
+[06-Mar-2026 00:33:08 UTC] Erreur chargement fili??res: SQLSTATE[42S22]: Column not found: 1054 Champ 'est_actif' inconnu dans where clause
+[06-Mar-2026 00:33:08 UTC] Erreur chargement fili??res par cycle: SQLSTATE[42S22]: Column not found: 1054 Champ 'est_actif' inconnu dans where clause
+[06-Mar-2026 00:33:16 UTC] Erreur chargement configurations: SQLSTATE[42S02]: Base table or view not found: 1146 La table 'isgi_systeme.configurations' n'existe pas
+[06-Mar-2026 00:33:16 UTC] Erreur chargement fili??res: SQLSTATE[42S22]: Column not found: 1054 Champ 'est_actif' inconnu dans where clause
+[06-Mar-2026 00:33:16 UTC] Erreur chargement fili??res par cycle: SQLSTATE[42S22]: Column not found: 1054 Champ 'est_actif' inconnu dans where clause
+[06-Mar-2026 00:34:05 UTC] Erreur chargement configurations: SQLSTATE[42S02]: Base table or view not found: 1146 La table 'isgi_systeme.configurations' n'existe pas
+[06-Mar-2026 00:34:05 UTC] Erreur chargement fili??res: SQLSTATE[42S22]: Column not found: 1054 Champ 'est_actif' inconnu dans where clause
+[06-Mar-2026 00:34:05 UTC] Erreur chargement fili??res par cycle: SQLSTATE[42S22]: Column not found: 1054 Champ 'est_actif' inconnu dans where clause
+[06-Mar-2026 00:34:48 UTC] ??? Email de v??rification envoy?? ??: rogermoundou@icloud.com
+[06-Mar-2026 00:35:31 UTC] PHP Warning:  Undefined variable $statistiques in C:\wamp64\www\isgi_system\dashboard\surveillant\dashboard.php on line 909
+[06-Mar-2026 00:35:31 UTC] PHP Stack trace:
+[06-Mar-2026 00:35:31 UTC] PHP   1. {main}() C:\wamp64\www\isgi_system\dashboard\surveillant\dashboard.php:0
+[06-Mar-2026 00:35:31 UTC] PHP Warning:  Trying to access array offset on value of type null in C:\wamp64\www\isgi_system\dashboard\surveillant\dashboard.php on line 909
+[06-Mar-2026 00:35:31 UTC] PHP Stack trace:
+[06-Mar-2026 00:35:31 UTC] PHP   1. {main}() C:\wamp64\www\isgi_system\dashboard\surveillant\dashboard.php:0
+[06-Mar-2026 00:36:10 UTC] ??? Email de v??rification envoy?? ??: moundouroger@gmail.com
+[06-Mar-2026 00:44:56 UTC] Erreur chargement fili??res: SQLSTATE[42S22]: Column not found: 1054 Champ 'est_actif' inconnu dans where clause
+[06-Mar-2026 00:44:56 UTC] Erreur chargement configurations: SQLSTATE[42S02]: Base table or view not found: 1146 La table 'isgi_systeme.configurations' n'existe pas
+[06-Mar-2026 00:46:54 UTC] ??? Email de v??rification envoy?? ??: moundouroger@gmail.com
+[07-Mar-2026 05:17:54 UTC] PHP Warning:  require_once(C:\wamp64\www\conat_ayf\api/../cors.php): Failed to open stream: No such file or directory in C:\wamp64\www\conat_ayf\api\send_confirmation.php on line 4
+[07-Mar-2026 05:17:54 UTC] PHP Stack trace:
+[07-Mar-2026 05:17:54 UTC] PHP   1. {main}() C:\wamp64\www\conat_ayf\api\send_confirmation.php:0
+[07-Mar-2026 05:17:54 UTC] PHP Fatal error:  Uncaught Error: Failed opening required 'C:\wamp64\www\conat_ayf\api/../cors.php' (include_path='.;C:\php\pear') in C:\wamp64\www\conat_ayf\api\send_confirmation.php:4
+Stack trace:
+#0 {main}
+  thrown in C:\wamp64\www\conat_ayf\api\send_confirmation.php on line 4
+[07-Mar-2026 05:30:58 UTC] PHP Warning:  require_once(C:\wamp64\www\conat_ayf\api/../cors.php): Failed to open stream: No such file or directory in C:\wamp64\www\conat_ayf\api\send_confirmation.php on line 4
+[07-Mar-2026 05:30:58 UTC] PHP Stack trace:
+[07-Mar-2026 05:30:58 UTC] PHP   1. {main}() C:\wamp64\www\conat_ayf\api\send_confirmation.php:0
+[07-Mar-2026 05:30:58 UTC] PHP Fatal error:  Uncaught Error: Failed opening required 'C:\wamp64\www\conat_ayf\api/../cors.php' (include_path='.;C:\php\pear') in C:\wamp64\www\conat_ayf\api\send_confirmation.php:4
+Stack trace:
+#0 {main}
+  thrown in C:\wamp64\www\conat_ayf\api\send_confirmation.php on line 4
+[10-Mar-2026 22:25:25 UTC] PHP Fatal error:  Allowed memory size of 134217728 bytes exhausted (tried to allocate 12288 bytes) in C:\wamp64\scripts\refresh.php on line 569
+[10-Mar-2026 22:25:25 UTC] PHP Stack trace:
+[10-Mar-2026 22:25:25 UTC] PHP   1. {main}() C:\wamp64\scripts\refresh.php:0
+[10-Mar-2026 22:25:25 UTC] PHP   2. file($filename = 'c:/wamp64/logs/php_error.log') C:\wamp64\scripts\refresh.php:569

@@ -1,0 +1,7 @@
+{
+  "name": "AYF & CONAT 2026 Official Site",
+  "description": "The official web portal for the AYF & CONAT 2026 international event in Brazzaville, featuring registration, logistics, and visa information.",
+  "requestFramePermissions": [
+    "geolocation"
+  ]
+}
