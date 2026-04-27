@@ -12,12 +12,13 @@ import AdminLogin from './pages/AdminLogin';
 import AdminDashboard, { hideHeader } from './pages/AdminDashboard'; // ← Import avec hideHeader
 import LogistiqueLogin from './pages/LogistiqueLogin';
 import LogistiqueDashboard from './pages/LogistiqueDashboard';
+import TransferDashboard, { hideHeader as hideHeaderTransfer } from './pages/TransferDashboard';
 import Footer from './components/Footer';
 import ErrorDisplay from './components/ErrorDisplay';
 import WhatsAppContact from './components/WhatsAppContact';
 
 const AppContent: React.FC = () => {
-  const [currentView, setCurrentView] = useState<'home' | 'formulaire' | 'error' | 'admin-login' | 'admin-dashboard' | 'logistique-login' | 'logistique-dashboard'>('home');
+  const [currentView, setCurrentView] = useState<'home' | 'formulaire' | 'error' | 'admin-login' | 'admin-dashboard' | 'logistique-login' | 'logistique-dashboard' | 'transfer-dashboard'>('home');
 
   useEffect(() => {
     const handleHashChange = () => {
@@ -34,6 +35,8 @@ const AppContent: React.FC = () => {
         setCurrentView('logistique-login');
       } else if (hash === '#logistique-dashboard') {
         setCurrentView('logistique-dashboard');
+      } else if (hash === '#transfer-dashboard') {
+        setCurrentView('transfer-dashboard');
       } else if (hash === '#error') {
         setCurrentView('error');
       } else if (['#vision', '#programme', '#logistique', '#visas', ''].includes(hash)) {
@@ -76,6 +79,9 @@ const AppContent: React.FC = () => {
         case 'logistique-dashboard':
           window.location.hash = '#logistique-dashboard';
           break;
+        case 'transfer-dashboard':
+          window.location.hash = '#transfer-dashboard';
+          break;
         case 'error':
           window.location.hash = '#error';
           break;
@@ -92,13 +98,15 @@ const AppContent: React.FC = () => {
       setCurrentView('logistique-login');
     } else if (view === 'logistique-dashboard') {
       setCurrentView('logistique-dashboard');
+    } else if (view === 'transfer-dashboard') {
+      setCurrentView('transfer-dashboard');
     } else {
       setCurrentView(view as any);
     }
   };
 
   // Déterminer si le header doit être affiché
-  const shouldShowHeader = currentView !== 'admin-dashboard' && currentView !== 'logistique-dashboard';
+  const shouldShowHeader = currentView !== 'admin-dashboard' && currentView !== 'logistique-dashboard' && currentView !== 'transfer-dashboard';
 
   return (
     <div className="min-h-screen flex flex-col bg-slate-50">
@@ -161,6 +169,10 @@ const AppContent: React.FC = () => {
           <div className="min-h-screen bg-slate-50">
             <LogistiqueDashboard onNavigate={(hash) => navigateTo('home', hash)} />
           </div>
+        )}
+
+        {currentView === 'transfer-dashboard' && (
+          <TransferDashboard />
         )}
 
         {currentView === 'error' && (

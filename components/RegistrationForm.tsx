@@ -286,8 +286,9 @@ const RegistrationForm: React.FC = () => {
         description: (registrationType === 'nation'
           ? `Inscription Nation - ${formData.nom_pays}`
           : `Inscription Individuelle - ${formData.prenom} ${formData.nom}`).substring(0, 100),
+        url_callback: `${API_URL}/wortispay_callback.php`,
         callback_url: `${API_URL}/wortispay_callback.php`,
-        notify_url: `${API_URL}/wortispay_callback.php`
+        type: 'Paiement'
       };
 
       console.log('🚀 Envoi paiement:', paymentData);
@@ -318,19 +319,50 @@ const RegistrationForm: React.FC = () => {
 
       if (isFailed) {
         const errorMsg = result?.response?.status?.message || result?.message || (language === 'fr' ? 'Échec de l\'initiation' : 'Initiation failed');
-        setMessage({
-          text: errorMsg,
-          type: 'error'
-        });
+        setMessage({ text: errorMsg, type: 'error' });
+
+        // ✅ Enregistrer l'échec immédiat d'initiation
+        if (inscriptionId) {
+          fetch(`${API_URL}/record_transaction.php`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              inscription_id: inscriptionId,
+              transaction_id: transactionId,
+              statut: 'echoue',
+              montant: fees.totalCFA,
+              telephone: cleanedNumber,
+              operateur: mobileOperator,
+              reference: reference,
+              type_inscription: registrationType
+            })
+          }).catch(e => console.error('Erreur record initiation échouée:', e));
+        }
         return;
       }
 
       setMessage({
-        text: language === 'fr'
-          ? 'Paiement initié. Veuillez vérifier votre téléphone.'
-          : 'Payment initiated. Please check your phone.',
+        text: language === 'fr' ? 'Paiement initié. Veuillez vérifier votre téléphone.' : 'Payment initiated. Please check your phone.',
         type: 'success'
       });
+
+      // ✅ Enregistrer l'état EN ATTENTE dès l'initiation
+      if (inscriptionId) {
+        fetch(`${API_URL}/record_transaction.php`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            inscription_id: inscriptionId,
+            transaction_id: transactionId,
+            statut: 'en_attente',
+            montant: fees.totalCFA,
+            telephone: cleanedNumber,
+            operateur: mobileOperator,
+            reference: reference,
+            type_inscription: registrationType
+          })
+        }).catch(e => console.error('Erreur record initiation:', e));
+      }
 
       if (transactionId !== 'FAILED') {
         checkPaymentStatusPeriodically(transactionId);
@@ -351,16 +383,17 @@ const RegistrationForm: React.FC = () => {
     setProcessingPayment(true);
     setMessage({ text: '', type: '' });
 
-    try {
-      const fees = calculateFees(true);
-      const reference = registrationType === 'nation'
-        ? `AYF-CONAT-NATION-CARD-${inscriptionId || Date.now()}`
-        : `AYF-CONAT-INDIV-CARD-${inscriptionId || Date.now()}`;
+    const fees = calculateFees(true);
+    const reference = registrationType === 'nation'
+      ? `AYF-CONAT-NATION-CARD-${inscriptionId || Date.now()}`
+      : `AYF-CONAT-INDIV-CARD-${inscriptionId || Date.now()}`;
 
-      // Get appropriate phone number based on registration type
-      const phoneNumber = registrationType === 'nation'
-        ? (formData.whatsapp_officiel || '000000000')
-        : (formData.telephone_principal || '000000000');
+    // Get appropriate phone number based on registration type
+    const phoneNumber = registrationType === 'nation'
+      ? (formData.whatsapp_officiel || '000000000')
+      : (formData.telephone_principal || '000000000');
+
+    try {
 
       const paymentData = {
         clientkey: "wortis",
@@ -373,8 +406,9 @@ const RegistrationForm: React.FC = () => {
           : `Inscription Individuelle (Card) - ${formData.prenom} ${formData.nom}`,
         url_success: `${window.location.origin}${window.location.pathname}?status=success&ref=${reference}`,
         url_error: `${window.location.origin}${window.location.pathname}?status=error`,
+        url_callback: `${API_URL}/wortispay_callback.php`,
         callback_url: `${API_URL}/wortispay_callback.php`,
-        url_callback: `${API_URL}/wortispay_callback.php`
+        type: 'Paiement'
       };
 
       console.log('🚀 Envoi paiement par carte:', paymentData);
@@ -387,6 +421,24 @@ const RegistrationForm: React.FC = () => {
 
       const result = await wortispayService.initiateCardPayment(paymentData);
       console.log('📦 Résultat carte:', result);
+
+      // ✅ Enregistrer en_attente dès que la carte est initiée (avant redirection)
+      if (inscriptionId) {
+        fetch(`${API_URL}/record_transaction.php`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            inscription_id: inscriptionId,
+            transaction_id: result?.response?.transID || result?.response?.id_wp || `CB-${Date.now()}`,
+            statut: 'en_attente',
+            montant: fees.totalCFA,
+            telephone: phoneNumber,
+            operateur: 'CB',
+            reference: reference,
+            type_inscription: registrationType
+          })
+        }).catch(e => console.error('Erreur record CB initiation:', e));
+      }
 
       if (result?.response?.gateway_url) {
         window.location.href = result.response.gateway_url;
@@ -412,6 +464,24 @@ const RegistrationForm: React.FC = () => {
         text: error.message || (language === 'fr' ? 'Erreur de paiement par carte' : 'Card payment error'),
         type: 'error'
       });
+
+      // ✅ Enregistrer l'échec de la carte
+      if (inscriptionId) {
+        fetch(`${API_URL}/record_transaction.php`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            inscription_id: inscriptionId,
+            transaction_id: `CB-FAILED-${Date.now()}`,
+            statut: 'echoue',
+            montant: fees.totalCFA,
+            telephone: phoneNumber,
+            operateur: 'CB',
+            reference: reference,
+            type_inscription: registrationType
+          })
+        }).catch(e => console.error('Erreur record CB échec:', e));
+      }
     } finally {
       setProcessingPayment(false);
     }
@@ -457,6 +527,25 @@ const RegistrationForm: React.FC = () => {
             const confirmPayment = async () => {
               try {
                 console.log('🔄 Mise à jour du statut paiement en BD (ID:', inscriptionId, ')...');
+
+                // ✅ Enregistrer dans transactions_paiement
+                fetch(`${API_URL}/record_transaction.php`, {
+                  method: 'POST',
+                  headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify({
+                    inscription_id: inscriptionId,
+                    transaction_id: transactionId,
+                    statut: 'reussi',
+                    montant: calculateFees(false).totalCFA,
+                    telephone: mobileNumber,
+                    operateur: mobileOperator,
+                    reference: registrationType === 'nation'
+                      ? `AYFCONATNATION${inscriptionId}`
+                      : `AYFCONATINDIV${inscriptionId}`,
+                    type_inscription: registrationType
+                  })
+                }).catch(e => console.error('Erreur record transaction:', e));
+
                 const updateRes = await fetch(`${API_URL}/update_payment_status.php`, {
                   method: 'POST',
                   headers: { 'Content-Type': 'application/json' },
@@ -499,8 +588,26 @@ const RegistrationForm: React.FC = () => {
             type: 'error'
           });
 
-          // Envoyer email d'échec
+          // ✅ Enregistrer la transaction ÉCHOUÉE dans la base de données
           if (inscriptionId) {
+            fetch(`${API_URL}/record_transaction.php`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                inscription_id: inscriptionId,
+                transaction_id: transactionId,
+                statut: 'echoue',
+                montant: calculateFees(false).totalCFA,
+                telephone: mobileNumber,
+                operateur: mobileOperator,
+                reference: registrationType === 'nation'
+                  ? `AYFCONATNATION${inscriptionId}`
+                  : `AYFCONATINDIV${inscriptionId}`,
+                type_inscription: registrationType
+              })
+            }).catch(e => console.error('Erreur enregistrement transaction échouée:', e));
+
+            // Envoyer email d'échec
             fetch(`${API_URL}/send_confirmation.php`, {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
@@ -536,8 +643,26 @@ const RegistrationForm: React.FC = () => {
             type: 'warning'
           });
 
-          // Send failure/timeout email
+          // ✅ Enregistrer le TIMEOUT comme en_attente dans la base
           if (inscriptionId) {
+            fetch(`${API_URL}/record_transaction.php`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                inscription_id: inscriptionId,
+                transaction_id: transactionId,
+                statut: 'en_attente',
+                montant: calculateFees(false).totalCFA,
+                telephone: mobileNumber,
+                operateur: mobileOperator,
+                reference: registrationType === 'nation'
+                  ? `AYFCONATNATION${inscriptionId}`
+                  : `AYFCONATINDIV${inscriptionId}`,
+                type_inscription: registrationType
+              })
+            }).catch(e => console.error('Erreur record timeout:', e));
+
+            // Send failure/timeout email
             fetch(`${API_URL}/send_confirmation.php`, {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },

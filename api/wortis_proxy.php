@@ -5,6 +5,10 @@ header("Access-Control-Allow-Methods: POST, OPTIONS");
 header("Access-Control-Allow-Headers: Content-Type, Authorization, apikey, apinumc");
 header("Content-Type: application/json");
 
+// Logging des erreurs
+$logFile = __DIR__ . '/../logs/wortis_proxy.log';
+if (!file_exists(__DIR__ . '/../logs')) mkdir(__DIR__ . '/../logs', 0777, true);
+
 if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
     http_response_code(200);
     exit;
@@ -29,6 +33,15 @@ if (isset($allHeaders['Authorization'])) {
 $headers[] = "Content-Type: application/json";
 $headers[] = "accept: application/json";
 
+// Analyse du corps de la requête pour aiguiller (MOMO vs CARTE)
+$operator = '';
+if (!empty($body)) {
+    $data = json_decode($body, true);
+    $operator = $data['operator'] ?? '';
+}
+
+$isCard = ($operator === 'cb');
+
 $targetUrl = "";
 switch ($action) {
     case 'token':
@@ -37,9 +50,11 @@ switch ($action) {
         $headers[] = "apinumc: $apinumc";
         break;
     case 'push':
+        // Unified endpoint for modern WortisPay API (supports MOMO and Card via operator field)
         $targetUrl = "$baseUrl/push/money";
         break;
     case 'check':
+        // Unified status check endpoint
         $targetUrl = "$baseUrl/check/push/money";
         break;
     default:
@@ -63,9 +78,13 @@ $error = curl_error($ch);
 curl_close($ch);
 
 if ($error) {
+    error_log("[" . date('Y-m-d H:i:s') . "] PROXY ERROR: $error | URL: $targetUrl\n", 3, $logFile);
     http_response_code(500);
     echo json_encode(['error' => 'Curl error: ' . $error]);
 } else {
+    if ($httpCode >= 400) {
+        error_log("[" . date('Y-m-d H:i:s') . "] TARGET ERROR: HTTP $httpCode | URL: $targetUrl | Response: $response\n", 3, $logFile);
+    }
     http_response_code($httpCode);
     echo $response;
 }

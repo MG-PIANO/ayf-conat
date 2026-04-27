@@ -21,7 +21,7 @@ function make_request($url, $method = 'POST', $headers = [], $body = null) {
     $ch = curl_init();
     curl_setopt($ch, CURLOPT_URL, $url);
     curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
-    curl_setopt($ch, CURLOPT_CUSTOMREQUEST, $method);
+    curl_setopt($ch, CURLOPT_CUSTOMREQUEST, $method); 
     curl_setopt($ch, CURLOPT_HTTPHEADER, $headers);
     curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, false); // BYPASS SSL FOR TESTING
     curl_setopt($ch, CURLOPT_SSL_VERIFYHOST, false);

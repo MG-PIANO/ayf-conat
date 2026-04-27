@@ -14,7 +14,9 @@ interface PaymentRequest {
   description: string;
   url_success?: string;
   url_error?: string;
+  url_callback?: string;
   callback_url?: string;
+  type?: string;
 }
 
 class WortispayService {
