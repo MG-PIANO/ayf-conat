@@ -1,6 +1,7 @@
 {
     "require": {
         "phpmailer/phpmailer": "^7.0",
-        "endroid/qrcode": "^4.6"
+        "endroid/qrcode": "^4.6",
+        "tecnickcom/tcpdf": "^6.11"
     }
 }

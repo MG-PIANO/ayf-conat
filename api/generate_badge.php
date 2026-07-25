@@ -1,18 +1,11 @@
 <?php
-// api/generate_badge.php
-require_once __DIR__ . '/cors.php';
-require_once __DIR__ . '/config/database.php';
-require_once __DIR__ . '/url_helper.php';
-
-// Optimization for high-res logo processing
-ini_set('memory_limit', '512M');
-// Disable error display to avoid breaking JSON response
+// Désactiver l'affichage des erreurs directes
 ini_set('display_errors', 0);
+ini_set('log_errors', 1);
 error_reporting(E_ALL);
+ini_set('memory_limit', '512M');
 
-if (!file_exists(__DIR__ . '/../vendor/autoload.php')) {
-    die(json_encode(['success' => false, 'message' => 'Vendor missing']));
-}
+require_once __DIR__ . '/config/database.php';
 require_once __DIR__ . '/../vendor/autoload.php';
 
 use Endroid\QrCode\QrCode;
@@ -20,325 +13,161 @@ use Endroid\QrCode\Writer\PngWriter;
 use Endroid\QrCode\Encoding\Encoding;
 use Endroid\QrCode\ErrorCorrectionLevel\ErrorCorrectionLevelHigh;
 
-function generateBadge($inscription_id, $db = null) {
-    // Si $db n'est pas fourni, on l'initialise
-    if ($db === null) {
-        $database = new Database();
-        $db = $database->getConnection();
-    }
-    
-    // 1. Fetch Inscription Data
-    $stmt = $db->prepare("SELECT * FROM inscriptions WHERE id = :id");
-    $stmt->execute([':id' => $inscription_id]);
-    $data = $stmt->fetch(PDO::FETCH_ASSOC);
-    
-    if (!$data) return ['success' => false, 'message' => 'Inscription non trouvée'];
-    
-    // 2. Prepare QR Code
-    $baseUrl = getBaseUrl();
-    $qrText = $baseUrl . "/badge_info.php?id=" . $inscription_id . "&event=AYF-CONAT";
-    
-    $qrCode = QrCode::create($qrText)
-        ->setEncoding(new Encoding('UTF-8'))
-        ->setErrorCorrectionLevel(new ErrorCorrectionLevelHigh())
-        ->setSize(250)
-        ->setMargin(5);
+/**
+ * Fonction utilitaire pour dessiner le texte avec retour à la ligne
+ */
+if (!function_exists('drawWrappedText')) {
+    function drawWrappedText($im, $size, $startY, $color, $font, $text, $width, $useTTF, $maxLineChars = 15, $isBold = true) {
+        $lines = explode("\n", wordwrap($text, $maxLineChars, "\n"));
+        $y = (int)$startY;
+        $lineHeight = (int)($size * 1.3);
 
-    $writer = new PngWriter();
-    $qrResult = $writer->write($qrCode);
-    $qrImage = imagecreatefromstring($qrResult->getString());
-    
-    // 3. Create Badge Background (GD) - Higher Resolution
-    $width = 800;
-    $height = 1100;
-    $badge = imagecreatetruecolor($width, $height);
-    
-    // Colors
-    $white = imagecolorallocate($badge, 255, 255, 255);
-    $off_white = imagecolorallocate($badge, 242, 242, 240); // F2F2F0
-    $dark_green = imagecolorallocate($badge, 0, 68, 48);   // #004430
-    $text_black = imagecolorallocate($badge, 20, 20, 20);
-    $text_grey = imagecolorallocate($badge, 60, 60, 60);
-    
-    imagefill($badge, 0, 0, $off_white);
-    
-    // 4. Header Logos
-    $logo_y = 60;
-    $logo_h = 130;
-    
-    $logos_dir = __DIR__ . '/../components/image/';
-    $logos = [
-        ['file' => 'AYF Logo.png', 'x' => 50],
-        ['file' => 'Logo.png', 'x' => 325],
-        ['file' => 'CONAT Logo.jpeg', 'x' => 600]
-    ];
-    
-    foreach ($logos as $l) {
-        $path = $logos_dir . $l['file'];
-        if (file_exists($path)) {
-            $logo_data = file_get_contents($path);
-            $src = imagecreatefromstring($logo_data);
-            if ($src) {
-                // Resize while maintaining aspect ratio
-                $sw = imagesx($src);
-                $sh = imagesy($src);
-                $ratio = $sw / $sh;
-                $tw = (int)($logo_h * $ratio);
-                imagecopyresampled($badge, $src, $l['x'], $logo_y, 0, 0, $tw, $logo_h, $sw, $sh);
-                imagedestroy($src);
-            } else {
-                error_log("Générer Badge: Échec de chargement du logo $path");
-            }
-        } else {
-            error_log("Générer Badge: Logo introuvable à $path");
-        }
-    }
-    
-    // 5. Dark Green Banner
-    imagefilledrectangle($badge, 0, 260, $width, 420, $dark_green);
-    
-    // Font setup - Robust search for the font file
-    $fontPath = '';
-    $potentialPaths = [
-        __DIR__ . '/../fonts/open_sans.ttf',           // Root /fonts (Expected)
-        __DIR__ . '/fonts/open_sans.ttf',              // api/fonts
-        __DIR__ . '/../vendor/endroid/qr-code/assets/open_sans.ttf' // Vendor fallback
-    ];
-
-    foreach ($potentialPaths as $path) {
-        if (file_exists($path)) {
-            $fontPath = $path;
-            break;
-        }
-        // Case-insensitive check
-        $pathInfo = pathinfo($path);
-        $altPath = $pathInfo['dirname'] . '/Open_Sans.ttf';
-        if (file_exists($altPath)) {
-            $fontPath = $altPath;
-            break;
-        }
-    }
-
-    // Recursive search fallback
-    if ($fontPath === '') {
-        $rootSearch = realpath(__DIR__ . '/../');
-        $it = new RecursiveDirectoryIterator($rootSearch, RecursiveDirectoryIterator::SKIP_DOTS);
-        $ri = new RecursiveIteratorIterator($it, RecursiveIteratorIterator::SELF_FIRST);
-        foreach ($ri as $file) {
-            if (strtolower($file->getFilename()) === 'open_sans.ttf') {
-                $fontPath = $file->getPathname();
-                break;
-            }
-        }
-    }
-
-    $fontsExist = ($fontPath !== '') && function_exists('imagettftext');
-
-    // Helper for Simulated Bold
-    if (!function_exists('drawBoldText')) {
-        function drawBoldText($image, $size, $angle, $x, $y, $color, $font, $text) {
-            imagettftext($image, $size, $angle, $x, $y, $color, $font, $text);
-            imagettftext($image, $size, $angle, $x + 1, $y, $color, $font, $text);
-            imagettftext($image, $size, $angle, $x, $y + 1, $color, $font, $text);
-        }
-    }
-
-    /**
-     * Helper to draw centered and wrapped text
-     * Returns the new Y position after the block
-     */
-    if (!function_exists('drawCenteredWrappedText')) {
-        function drawCenteredWrappedText($image, $size, $font, $text, $startY, $color, $maxWidth, $lineSpacing = 1.3, $isBold = false) {
-            if (empty($text)) return $startY;
-            
-            $words = explode(' ', $text);
-            $lines = [];
-            $currentLine = '';
-            
-            foreach ($words as $word) {
-                $testLine = $currentLine === '' ? $word : $currentLine . ' ' . $word;
-                $bbox = imagettfbbox($size, 0, $font, $testLine);
-                $lineWidth = $bbox[2] - $bbox[0];
-                
-                if ($lineWidth > $maxWidth && $currentLine !== '') {
-                    $lines[] = $currentLine;
-                    $currentLine = $word;
-                } else {
-                    $currentLine = $testLine;
-                }
-            }
-            $lines[] = $currentLine;
-            
-            $y = $startY;
-            foreach ($lines as $line) {
-                if (trim($line) === '') continue;
-                
-                // Final safety: reduce font size if this specific line is still too wide
-                $fontSize = $size;
-                $bbox = imagettfbbox($fontSize, 0, $font, $line);
-                $w = $bbox[2] - $bbox[0];
-                
-                while ($w > $maxWidth && $fontSize > 12) {
-                    $fontSize -= 2;
-                    $bbox = imagettfbbox($fontSize, 0, $font, $line);
-                    $w = $bbox[2] - $bbox[0];
-                }
-                
-                $x = (800 - $w) / 2;
+        foreach ($lines as $line) {
+            if ($useTTF && !empty($font)) {
+                $bbox = imagettfbbox($size, 0, $font, $line);
+                $x = (int)(($width - ($bbox[2] - $bbox[0])) / 2);
+                imagettftext($im, $size, 0, $x, $y, $color, $font, $line);
                 if ($isBold) {
-                    drawBoldText($image, $fontSize, 0, $x, $y, $color, $font, $line);
-                } else {
-                    imagettftext($image, $fontSize, 0, $x, $y, $color, $font, $line);
+                    imagettftext($im, $size, 0, $x + 1, $y, $color, $font, $line); // Effet gras
                 }
-                $y += ($fontSize * $lineSpacing) + 10;
+            } else {
+                $x = (int)(($width - (strlen($line) * 9)) / 2);
+                imagestring($im, 5, $x, $y - 10, $line, $color);
             }
-            return $y;
+            $y += $lineHeight;
         }
+        return $y; 
     }
-
-    // Banner Text (Dates & Location)
-    if ($fontsExist) {
-        try {
-            $lang = $data['langue'] ?? 'fr';
-            
-            // "28 - 31 Octobre 2026"
-            $textDate = ($lang === 'en') ? "October 28 - 31, 2026" : "28 - 31 Octobre 2026";
-            
-            $bbox = imagettfbbox(32, 0, $fontPath, $textDate);
-            $x = ($width - ($bbox[2] - $bbox[0])) / 2;
-            drawBoldText($badge, 32, 0, $x, 325, $white, $fontPath, $textDate);
-            
-            // "Brazzaville"
-            $bbox = imagettfbbox(35, 0, $fontPath, "Brazzaville");
-            $x = ($width - ($bbox[2] - $bbox[0])) / 2;
-            imagettftext($badge, 35, 0, $x, 390, $white, $fontPath, "Brazzaville");
-        } catch (Exception $e) {
-            error_log("Générer Badge: Erreur TTF Banner: " . $e->getMessage());
-        }
-    }
-    
-    // 6. Name Section
-    if ($fontsExist) {
-        try {
-            // Initial Y position for content (Moved up from 560 to 470 for more space)
-            $currentY = 470;
-            $maxWidth = 650; // High safety margin
-
-            // Prénom (Centered, Capitalized, Wrapped, Scaled)
-            $prenomText = $data['prenom'];
-            if (function_exists('mb_convert_case')) {
-                $prenomText = mb_convert_case($data['prenom'], MB_CASE_TITLE, "UTF-8");
-            }
-            $currentY = drawCenteredWrappedText($badge, 40, $fontPath, $prenomText, $currentY, $text_black, $maxWidth, 1.1);
-            
-            // Minimal gap
-            $currentY += 10;
-            
-            // NOM (Centered, Bold, ALL CAPS, Wrapped, Scaled)
-            $nomText = safeUppercase($data['nom']);
-            $currentY = drawCenteredWrappedText($badge, 55, $fontPath, $nomText, $currentY, $text_black, $maxWidth, 1.1, true);
-            
-            // Minimal gap before Country
-            $currentY += 10;
-            
-            // Pays (Green, Centered, Wrapped, Scaled)
-            $paysText = $data['pays_residence'] ?: $data['nom_pays'];
-            drawCenteredWrappedText($badge, 30, $fontPath, $paysText, $currentY, $dark_green, $maxWidth, 1.1);
-
-        } catch (Exception $e) {
-            error_log("Générer Badge: Erreur TTF Name Section: " . $e->getMessage());
-        }
-    }
- else {
-        // Fallback sans TTF (Safe Mode Enhanced)
-        $lang = $data['langue'] ?? 'fr';
-        $fullName = mb_strtoupper($data['prenom'] . " " . $data['nom'], 'UTF-8');
-        $countryName = $data['pays_residence'] ?: $data['nom_pays'];
-        
-        // Translate Date for Fallback
-        $textDate = ($lang === 'en') ? "October 28 - 31, 2026" : "28 - 31 Octobre 2026";
-        $loc = "Brazzaville";
-
-        // Simulating "Large" text without TTF
-        $center = $width / 2;
-        imagestring($badge, 5, $center - (strlen($textDate) * 4.5), 300, $textDate, $white);
-        imagestring($badge, 5, $center - (strlen($loc) * 4.5), 340, $loc, $white);
-        
-        imagestring($badge, 5, $center - (strlen($fullName) * 4.5), 550, $fullName, $text_black);
-        imagestring($badge, 5, $center - (strlen($countryName) * 4.5), 620, $countryName, $dark_green);
-        
-        // Indicate Safe Mode on the very bottom
-        $modeText = ($lang === 'en') ? "Safe Mode (Missing fonts)" : "Mode Secours (Fonds manquants)";
-        imagestring($badge, 2, 10, $height - 20, $modeText, $text_grey);
-    }
-    
-    // 7. Merge QR Code (Bottom Centered)
-    $qrs = 250;
-    $qr_x = ($width - $qrs) / 2;
-    $qr_y = 850;
-    imagecopyresampled($badge, $qrImage, $qr_x, $qr_y, 0, 0, $qrs, $qrs, imagesx($qrImage), imagesy($qrImage));
-    
-    // 8. Save Files
-    $badgeDir = __DIR__ . '/uploads/badges/';
-    if (!file_exists($badgeDir)) mkdir($badgeDir, 0777, true);
-    
-    $filename = 'badge_' . $inscription_id . '_' . time() . '.png';
-    $filepath = $badgeDir . $filename;
-    imagepng($badge, $filepath);
-    
-    $qrDir = __DIR__ . '/uploads/qrcodes/';
-    if (!file_exists($qrDir)) mkdir($qrDir, 0777, true);
-    $qrFilename = 'qr_' . $inscription_id . '_' . time() . '.png';
-    $qrFilepath = $qrDir . $qrFilename;
-    imagepng($qrImage, $qrFilepath);
-
-    // 9. Update Database
-    unset($src); // Clean up
-    imagedestroy($badge);
-    imagedestroy($qrImage);
-    
-    try {
-        $updateStmt = $db->prepare("UPDATE inscriptions SET badge_path = :badge_path, qr_code_path = :qr_path WHERE id = :id");
-        $updateStmt->execute([
-            ':badge_path' => '/api/uploads/badges/' . $filename,
-            ':qr_path' => '/api/uploads/qrcodes/' . $qrFilename,
-            ':id' => $inscription_id
-        ]);
-    } catch (Exception $e) {
-        error_log("Générer Badge DB Update Error: " . $e->getMessage());
-    }
-    
-    return [
-        'success' => true, 
-        'badge_url' => $baseUrl . '/api/uploads/badges/' . $filename,
-        'badge_path' => $filepath
-    ];
 }
 
 /**
- * Helper to uppercase UTF-8 string safely
+ * Génère le badge
  */
-function safeUppercase($str) {
-    if (function_exists('mb_strtoupper')) {
-        return mb_strtoupper($str, 'UTF-8');
+function generateBadge($inscription_id) {
+    global $db;
+    
+    try {
+        if (!$db) {
+            $database = new Database();
+            $db = $database->getConnection();
+        }
+
+        $stmt = $db->prepare("SELECT * FROM inscriptions WHERE id = :id");
+        $stmt->execute([':id' => $inscription_id]);
+        $data = $stmt->fetch(PDO::FETCH_ASSOC);
+        
+        if (!$data) return ['success' => false, 'message' => 'Inscription non trouvée'];
+
+        $lang = $data['langue'] ?? 'fr';
+        $pass_type = $data['pass_type'] ?? 'officiel';
+
+        $img_dir = __DIR__ . '/../components/image/';
+        if ($lang === 'en') {
+            $pattern = ($pass_type === 'officiel') ? "*Officiel*Anglais*" : "*gratuit*Anglais*";
+        } else {
+            $pattern = ($pass_type === 'officiel') ? "*Officiel*" : "*pass*gratuit*";
+        }
+
+        $files = glob($img_dir . $pattern . ".png");
+        $bg_path = "";
+        if ($lang === 'fr') {
+            foreach ($files as $f) { if (stripos($f, 'Anglais') === false) { $bg_path = $f; break; } }
+        } else {
+            $bg_path = !empty($files) ? $files[0] : "";
+        }
+
+        if (empty($bg_path) || !file_exists($bg_path)) return ['success' => false, 'message' => "Modèle introuvable."];
+
+        $badge = @imagecreatefrompng($bg_path);
+        if (!$badge) return ['success' => false, 'message' => "Erreur de chargement de l'image."];
+
+        $width = imagesx($badge);
+        $height = imagesy($badge);
+        $text_color = imagecolorallocate($badge, 20, 20, 20); 
+        $fontPath = __DIR__ . '/../vendor/endroid/qrcode/assets/open_sans.ttf';
+        $useTTF = file_exists($fontPath);
+
+        // --- 4. Écriture du PRÉNOM et NOM ---
+        $prenom = mb_strtoupper($data['prenom'] ?? '', 'UTF-8');
+        $nom = mb_strtoupper($data['nom'] ?? '', 'UTF-8');
+        
+        $prenomLen = mb_strlen($prenom, 'UTF-8');
+        $nomLen = mb_strlen($nom, 'UTF-8');
+
+        // Taille dynamique pour le prénom (plus grand par défaut)
+        if ($prenomLen <= 10) $pSize = 38;
+        elseif ($prenomLen <= 15) $pSize = 32;
+        elseif ($prenomLen <= 22) $pSize = 28;
+        else $pSize = 24;
+
+        // Taille dynamique pour le nom (plus grand par défaut)
+        if ($nomLen <= 10) $nSize = 52;
+        elseif ($nomLen <= 15) $nSize = 44;
+        elseif ($nomLen <= 22) $nSize = 36;
+        else $nSize = 30;
+
+        // Position de départ à 440 (un peu plus haut pour équilibrer)
+        // Augmentation de maxLineChars pour éviter les retours à la ligne trop tôt
+        $nextY = drawWrappedText($badge, $pSize, 440, $text_color, $fontPath, $prenom, $width, $useTTF, 22, false);
+        $nextY = drawWrappedText($badge, $nSize, $nextY + 10, $text_color, $fontPath, $nom, $width, $useTTF, 18, true);
+
+        // --- 5. Ajout du Pays ---
+        $pays = $data['pays_residence'] ?? $data['nom_pays'] ?? $data['nation_fgbmfi'] ?? $data['nationalite'] ?? '';
+        $pays = mb_strtoupper(trim($pays), 'UTF-8');
+        
+        if (!empty($pays)) {
+            $paySize = (mb_strlen($pays, 'UTF-8') > 20) ? 22 : 26;
+            $nextY = drawWrappedText($badge, $paySize, $nextY + 20, $text_color, $fontPath, $pays, $width, $useTTF, 35, false);
+        }
+
+        // --- 6. QR Code (Positionné plus bas et taille optimisée) ---
+        $baseUrl = (isset($_SERVER['HTTPS']) ? "https" : "http") . "://$_SERVER[HTTP_HOST]";
+        $qrData = $baseUrl . "/verify/" . $inscription_id;
+        $qrCode = QrCode::create($qrData)
+            ->setEncoding(new Encoding('UTF-8'))
+            ->setErrorCorrectionLevel(new ErrorCorrectionLevelHigh())
+            ->setSize(300)
+            ->setMargin(0);
+        $writer = new PngWriter();
+        $qrResult = $writer->write($qrCode);
+        $qrImage = imagecreatefromstring($qrResult->getString());
+
+        $qrSize = 230; // Taille un peu réduite pour aérer
+        $qrX = (int)(($width - $qrSize) / 2);
+        $qrY = (int)($height - 380); // Descendu (auparavant 430)
+        imagecopyresampled($badge, $qrImage, $qrX, $qrY, 0, 0, $qrSize, $qrSize, imagesx($qrImage), imagesy($qrImage));
+        imagedestroy($qrImage);
+
+        // --- 7. Rôle ---
+        $role = ($pass_type === 'officiel') ? ($lang === 'en' ? "OFFICIAL" : "OFFICIEL") : ($lang === 'en' ? "PARTICIPANT" : "PARTICIPANT");
+        drawWrappedText($badge, 28, $height - 85, $text_color, $fontPath, $role, $width, $useTTF, 20, true);
+
+        // --- 8. Sauvegarde ---
+        $badgeDir = __DIR__ . '/uploads/badges/';
+        if (!file_exists($badgeDir)) @mkdir($badgeDir, 0777, true);
+        $filename = 'badge_' . $inscription_id . '_' . time() . '.png';
+        $filepath = $badgeDir . $filename;
+        imagepng($badge, $filepath);
+        imagedestroy($badge);
+
+        $updateStmt = $db->prepare("UPDATE inscriptions SET badge_path = :badge_path WHERE id = :id");
+        $updateStmt->execute([':badge_path' => '/api/uploads/badges/' . $filename, ':id' => $inscription_id]);
+
+        return ['success' => true, 'badge_url' => $baseUrl . '/api/uploads/badges/' . $filename];
+
+    } catch (Exception $e) {
+        return ['success' => false, 'message' => "Erreur: " . $e->getMessage()];
     }
-    return strtoupper($str);
 }
 
-// If called directly via API
+// Support API direct
 if (basename(__FILE__) == basename($_SERVER['SCRIPT_FILENAME'])) {
-    header('Content-Type: application/json');
+    header('Content-Type: application/json; charset=UTF-8');
     $input = json_decode(file_get_contents('php://input'), true);
     $id = $input['inscription_id'] ?? ($_GET['id'] ?? null);
-    
-    if (!$id) {
-        echo json_encode(['success' => false, 'message' => 'ID manquant']);
-        exit;
+    if ($id) {
+        $database = new Database(); $db = $database->getConnection();
+        echo json_encode(generateBadge($id));
     }
-    
-    $database = new Database();
-    $db = $database->getConnection();
-    $res = generateBadge($id);
-    echo json_encode($res);
 }
 ?>

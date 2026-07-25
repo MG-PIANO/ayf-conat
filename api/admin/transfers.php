@@ -83,22 +83,24 @@ try {
     // ─── Statistiques financières (Devises & Commissions) ───
     $stmt_finances = $db->query("
         SELECT 
-            CASE WHEN methode_paiement = 'carte_bancaire' THEN 'EUR' ELSE 'XAF' END as devise_calc,
+            devise as devise_calc,
             COALESCE(SUM(montant), 0) as total_brut,
             COALESCE(SUM(montant_commission), 0) as total_commission,
             COALESCE(SUM(montant_net), 0) as total_net
         FROM transactions_paiement
         WHERE statut = 'reussi'
-        GROUP BY devise_calc
+        GROUP BY devise
     ");
     $rows_finances = $stmt_finances->fetchAll(PDO::FETCH_ASSOC);
 
     $finances = [
         'EUR' => ['brut' => 0, 'commission' => 0, 'net' => 0],
-        'XAF' => ['brut' => 0, 'commission' => 0, 'net' => 0]
+        'XAF' => ['brut' => 0, 'commission' => 0, 'net' => 0],
+        'USD' => ['brut' => 0, 'commission' => 0, 'net' => 0]
     ];
     foreach ($rows_finances as $rf) {
-        $dev = $rf['devise_calc'];
+        $dev = strtoupper($rf['devise_calc']);
+        if (!isset($finances[$dev])) $finances[$dev] = ['brut' => 0, 'commission' => 0, 'net' => 0];
         $finances[$dev] = [
             'brut' => floatval($rf['total_brut']),
             'commission' => floatval($rf['total_commission']),

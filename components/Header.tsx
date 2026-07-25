@@ -50,7 +50,7 @@ const Header: React.FC<HeaderProps> = ({ onNavigate, onDashboard, onAdmin }) => 
   };
 
   return (
-    <nav className={`fixed top-0 w-full z-50 transition-all duration-500 ${isScrolled ? 'bg-white shadow-2xl py-2' : 'bg-transparent py-5'}`}>
+    <nav className={`fixed top-0 w-full z-50 transition-all duration-500 bg-white shadow-lg ${isScrolled ? 'py-2' : 'py-4'}`}>
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex justify-between items-center">
           {/* Logo section - toujours visible */}
@@ -60,13 +60,13 @@ const Header: React.FC<HeaderProps> = ({ onNavigate, onDashboard, onAdmin }) => 
               alt="FGBMFI Logo" 
               className="h-8 sm:h-10 lg:h-14 object-contain transition-transform group-hover:scale-105" 
             />
-            <div className={`h-6 sm:h-8 lg:h-10 w-px ${isScrolled ? 'bg-slate-200' : 'bg-white/20'}`}></div>
+            <div className="h-6 sm:h-8 lg:h-10 w-px bg-slate-200"></div>
             <img 
               src="/components/image/AYF Logo.jpeg"  
               alt="AYF CONAT 2026 Logo" 
               className="h-8 sm:h-10 lg:h-14 object-contain transition-transform group-hover:scale-105" 
             />
-            <div className={`h-6 sm:h-8 lg:h-10 w-px ${isScrolled ? 'bg-slate-200' : 'bg-white/20'}`}></div>
+            <div className="h-6 sm:h-8 lg:h-10 w-px bg-slate-200"></div>
             <img 
               src="/components/image/CONAT Logo.jpeg"  
               alt="AYF CONAT 2026 Logo" 
@@ -84,9 +84,7 @@ const Header: React.FC<HeaderProps> = ({ onNavigate, onDashboard, onAdmin }) => 
                   e.preventDefault();
                   handleNavClick(item.href);
                 }}
-                className={`text-[13px] font-black uppercase tracking-[0.15em] transition-all hover:-translate-y-0.5 ${
-                  isScrolled ? 'text-[#007D3E] hover:text-[#E20613]' : 'text-white hover:text-[#FFD200]'
-                }`}
+                className="text-[13px] font-black uppercase tracking-[0.15em] transition-all hover:text-[#E20613] hover:-translate-y-0.5 text-[#007D3E]"
               >
                 {getNavLabel(item.href)}
               </a>
@@ -94,18 +92,14 @@ const Header: React.FC<HeaderProps> = ({ onNavigate, onDashboard, onAdmin }) => 
             
             <button 
               onClick={() => window.dispatchEvent(new Event('open-whatsapp-contact'))}
-              className={`text-[13px] font-black uppercase tracking-[0.15em] transition-all hover:-translate-y-0.5 ${
-                isScrolled ? 'text-[#007D3E] hover:text-[#E20613]' : 'text-white hover:text-[#FFD200]'
-              }`}
+              className="text-[13px] font-black uppercase tracking-[0.15em] transition-all hover:text-[#E20613] hover:-translate-y-0.5 text-[#007D3E]"
             >
               Contact
             </button>
 
             <button 
               onClick={toggleLanguage}
-              className={`text-[11px] font-black px-4 py-2 rounded-full border transition-all ${
-                isScrolled ? 'border-slate-200 text-slate-600 hover:bg-slate-50' : 'border-white/30 text-white hover:bg-white/10'
-              }`}
+              className="text-[11px] font-black px-4 py-2 rounded-full border border-slate-200 text-slate-600 hover:bg-slate-50 transition-all"
             >
               {t('header.language')}
             </button>
@@ -129,11 +123,7 @@ const Header: React.FC<HeaderProps> = ({ onNavigate, onDashboard, onAdmin }) => 
             
             <button
               onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-              className={`p-2 rounded-lg transition-all ${
-                isScrolled 
-                  ? 'text-[#007D3E] hover:bg-gray-100' 
-                  : 'text-white hover:bg-white/10'
-              }`}
+              className="p-2 rounded-lg transition-all text-[#007D3E] hover:bg-gray-100"
               aria-label="Toggle menu"
             >
               {isMobileMenuOpen ? (

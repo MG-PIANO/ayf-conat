@@ -152,7 +152,7 @@ class WortispayService {
     }
   }
 
-  async checkPaymentStatus(operator: 'airtel' | 'mtn', id_wp: string): Promise<any> {
+  async checkPaymentStatus(operator: 'airtel' | 'mtn' | 'cb', id_wp: string): Promise<any> {
     try {
       const token = await this.getAccessToken();
 
@@ -180,8 +180,27 @@ class WortispayService {
         return { status: "PENDING" };
       }
     } catch (error) {
-      console.error('💥 [CHECK] Erreur Proxy:', error);
+      // On logue un avertissement plutôt qu'une erreur car le polling va réessayer
+      console.warn('🟡 [CHECK] Problème de réseau (sera réessayé):', error);
       throw error;
+    }
+  }
+
+  /**
+   * Check payment status in our local database
+   */
+  async checkLocalStatus(inscriptionId: number): Promise<any> {
+    try {
+      const response = await fetch(`/api/check_inscription_status.php?id=${inscriptionId}`, {
+        method: 'GET',
+        headers: {
+          'Content-Type': 'application/json'
+        }
+      });
+      return await response.json();
+    } catch (error) {
+      console.warn('🟡 [LOCAL-CHECK] Erreur:', error);
+      return { success: false };
     }
   }
 }

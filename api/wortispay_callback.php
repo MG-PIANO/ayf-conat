@@ -38,11 +38,14 @@ $montant        = floatval($input['amount'] ?? ($input['montant'] ?? 0));
 $telephone_raw  = $input['phone'] ?? ($input['telephone'] ?? ($input['msisdn'] ?? ''));
 
 // Normaliser statut
-if (strpos($raw_status, 'SUCCESS') !== false || in_array($raw_status, ['VALIDE', 'PAYE', 'TS', 'SUCCESSFUL'])) {
+$success_variants = ['SUCCESS', 'VALIDE', 'PAYE', 'TS', 'SUCCESSFUL', 'COMPLETED', 'APPROVED', 'ACCEPTED', 'AUTHORIZED'];
+$fail_variants = ['FAILED', 'FAILURE', 'ECHOUE', 'ECHEC', 'REJECTED', 'CANCELLED', 'DECLINED', 'REFUSED'];
+
+if (strpos($raw_status, 'SUCCESS') !== false || in_array($raw_status, $success_variants)) {
     $statut_wortis = 'SUCCESS';
     $statut_db     = 'reussi';
     $statut_insc   = 'paye';
-} elseif (in_array($raw_status, ['FAILED', 'FAILURE', 'ECHOUE', 'ECHEC', 'REJECTED'])) {
+} elseif (strpos($raw_status, 'FAIL') !== false || strpos($raw_status, 'ERROR') !== false || in_array($raw_status, $fail_variants)) {
     $statut_wortis = 'FAILED';
     $statut_db     = 'echoue';
     $statut_insc   = 'echoue';
@@ -55,6 +58,7 @@ if (strpos($raw_status, 'SUCCESS') !== false || in_array($raw_status, ['VALIDE',
 // Détecter méthode et réseau
 $is_card = (strpos($reference, 'CARD') !== false || strpos($raw_status, 'CB') !== false || ($montant > 0 && empty($telephone_raw)));
 $methode = $is_card ? 'carte_bancaire' : 'mobile_money';
+$devise = $is_card ? 'USD' : 'XAF';
 
 // Détecter réseau depuis le téléphone
 $reseau = 'INCONNU';
@@ -89,9 +93,13 @@ if ($inscription_id) {
     if ($user_data) {
         $nom_client = trim($user_data['prenom'] . ' ' . $user_data['nom']);
         $type_inscription = $user_data['type_inscription'];
-        // Utiliser le montant de l'inscription si pas fourni par le callback
+        // Utiliser le montant de l'inscription si pas fourni par le callback (ajusté si c'est une carte)
         if ($montant == 0 && !empty($user_data['montant_paiement'])) {
-            $montant = floatval($user_data['montant_paiement']);
+            if ($is_card) {
+                $montant = ($type_inscription === 'nation') ? 4672.90 : 93.46;
+            } else {
+                $montant = floatval($user_data['montant_paiement']);
+            }
         }
         // Utiliser le téléphone de l'inscription si pas fourni
         if (empty($telephone_raw) && !empty($user_data['telephone_principal'])) {
@@ -124,17 +132,18 @@ try {
 
     if ($existing) {
         // Mettre à jour si statut a changé
-        if ($existing['statut'] !== $statut_db) {
-            $upd = $db->prepare("UPDATE transactions_paiement SET statut = ?, transaction_id_wortis = ?, montant = ?, taux_commission = ?, montant_commission = ?, montant_net = ?, donnees_brutes = ?, date_maj = NOW() WHERE reference = ?");
-            $upd->execute([$statut_db, $transaction_id, $montant, $taux_commission, $montant_commission, $montant_net, $raw_input, $reference]);
+        // IMPORTANT: Ne pas écraser un statut 'reussi' par 'en_attente' (sécurité contre les callbacks lents ou erronés)
+        if ($existing['statut'] !== $statut_db && !($existing['statut'] === 'reussi' && $statut_db === 'en_attente')) {
+            $upd = $db->prepare("UPDATE transactions_paiement SET statut = ?, transaction_id_wortis = ?, montant = ?, devise = ?, taux_commission = ?, montant_commission = ?, montant_net = ?, donnees_brutes = ?, date_maj = NOW() WHERE reference = ?");
+            $upd->execute([$statut_db, $transaction_id, $montant, $devise, $taux_commission, $montant_commission, $montant_net, $raw_input, $reference]);
             error_log("Transaction mise à jour: $reference → $statut_db");
         }
     } else {
         // Insérer nouvelle transaction
         $ins = $db->prepare("
             INSERT INTO transactions_paiement 
-            (inscription_id, reference, transaction_id_wortis, nom_client, telephone, montant, taux_commission, montant_commission, montant_net, methode_paiement, reseau, statut, type_inscription, ip_client, donnees_brutes)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            (inscription_id, reference, transaction_id_wortis, nom_client, telephone, montant, devise, taux_commission, montant_commission, montant_net, methode_paiement, reseau, statut, type_inscription, ip_client, donnees_brutes)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         ");
         $ins->execute([
             $inscription_id,
@@ -143,6 +152,7 @@ try {
             $nom_client,
             $telephone_raw,
             $montant,
+            $devise,
             $taux_commission,
             $montant_commission,
             $montant_net,

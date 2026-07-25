@@ -232,6 +232,8 @@ const CountrySelect: React.FC<CountrySelectProps> = ({
 }) => {
   const { language } = useLanguage();
   const [searchTerm, setSearchTerm] = useState('');
+  const [isOpen, setIsOpen] = useState(false);
+  const dropdownRef = React.useRef<HTMLDivElement>(null);
   
   // Obtenir le nom traduit et trier
   const allCountriesSorted = useMemo(() => {
@@ -249,49 +251,122 @@ const CountrySelect: React.FC<CountrySelectProps> = ({
     );
   }, [searchTerm, allCountriesSorted]);
 
+  const selectedCountryName = useMemo(() => {
+    if (!value) return '';
+    const country = allCountriesSorted.find(c => c.id === value);
+    return country ? country.name : value;
+  }, [value, allCountriesSorted]);
+
+  // Fermer le dropdown quand on clique en dehors
+  React.useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
+        setIsOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+    };
+  }, []);
+
   return (
-    <div className="relative">
-      {/* Champ de recherche */}
-      <input
-        type="text"
-        placeholder={placeholder || (language === 'fr' 
-          ? (required ? 'Rechercher un pays...' : 'Sélectionner un pays...')
-          : (required ? 'Search a country...' : 'Select a country...'))}
-        value={searchTerm}
-        onChange={(e) => setSearchTerm(e.target.value)}
-        className="w-full bg-slate-900 border border-white/10 rounded-xl p-4 text-white focus:ring-2 focus:ring-blue-600 outline-none mb-2"
-        disabled={disabled}
-      />
-      
-      {/* Sélecteur de pays */}
+    <div className="relative" ref={dropdownRef}>
+      {/* Trigger du Dropdown */}
+      <div
+        onClick={() => !disabled && setIsOpen(!isOpen)}
+        className={`w-full bg-slate-900 border border-white/10 rounded-xl p-4 text-white flex justify-between items-center cursor-pointer transition-colors ${disabled ? 'opacity-50 cursor-not-allowed' : 'hover:border-white/30 focus:ring-2 focus:ring-blue-600'} ${className}`}
+        tabIndex={disabled ? -1 : 0}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            if (!disabled) setIsOpen(!isOpen);
+          }
+        }}
+      >
+        <span className={!value ? 'text-slate-400' : ''}>
+          {value 
+            ? selectedCountryName 
+            : placeholder || (language === 'fr' ? 'Cliquez ici pour la liste des pays...' : 'Click here for the country list...')}
+        </span>
+        <svg className={`w-5 h-5 transition-transform ${isOpen ? 'rotate-180' : ''} text-slate-400`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+        </svg>
+      </div>
+
+      {/* Select caché pour la soumission du formulaire et validation HTML5 (required) */}
       <select
         name={name}
         value={value}
         onChange={onChange}
         required={required}
         disabled={disabled}
-        className={`w-full bg-slate-900 border border-white/10 rounded-xl p-4 text-white focus:ring-2 focus:ring-blue-600 outline-none ${className}`}
-        size={5}
+        className="hidden"
+        aria-hidden="true"
+        tabIndex={-1}
       >
-        <option value="">
-          {language === 'fr' 
-            ? (required ? 'Sélectionnez un pays...' : 'Aucun pays sélectionné')
-            : (required ? 'Select a country...' : 'No country selected')}
-        </option>
-        {filteredCountries.map(country => (
-          <option key={country.id} value={country.id} className="py-2">
-            {country.name}
-          </option>
+        <option value=""></option>
+        {allCountriesSorted.map(country => (
+          <option key={country.id} value={country.id}>{country.name}</option>
         ))}
       </select>
-      
-      {/* Indicateur de nombre de résultats */}
-      {searchTerm && (
-        <p className="mt-2 text-xs text-slate-400">
-          {language === 'fr' 
-            ? `${filteredCountries.length} pays trouvé(s)`
-            : `${filteredCountries.length} country(ies) found`}
-        </p>
+
+      {/* Dropdown Panel */}
+      {isOpen && (
+        <div className="absolute z-50 w-full mt-2 bg-slate-900 border border-white/10 rounded-xl shadow-2xl flex flex-col overflow-hidden ring-1 ring-black ring-opacity-5">
+          {/* Champ de recherche */}
+          <div className="p-3 border-b border-white/10 bg-slate-800/50">
+            <div className="relative">
+              <svg className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+              </svg>
+              <input
+                type="text"
+                autoFocus
+                placeholder={language === 'fr' ? 'Rechercher un pays...' : 'Search a country...'}
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                className="w-full bg-slate-900/50 border border-white/10 rounded-lg pl-9 pr-4 py-2.5 text-white placeholder-slate-400 focus:ring-2 focus:ring-blue-600 outline-none transition-all"
+                onClick={(e) => e.stopPropagation()}
+              />
+            </div>
+          </div>
+          
+          {/* Liste des pays */}
+          <div className="overflow-y-auto max-h-60 p-2 scrollbar-thin scrollbar-thumb-white/10 scrollbar-track-transparent">
+            {filteredCountries.length > 0 ? (
+              filteredCountries.map(country => (
+                <div
+                  key={country.id}
+                  onClick={() => {
+                    // Simuler l'événement onChange
+                    onChange({
+                      target: { name, value: country.id }
+                    } as React.ChangeEvent<HTMLSelectElement>);
+                    setSearchTerm('');
+                    setIsOpen(false);
+                  }}
+                  className={`px-4 py-3 rounded-lg cursor-pointer transition-colors flex items-center justify-between group ${
+                    value === country.id 
+                      ? 'bg-blue-600/20 text-blue-400 font-medium' 
+                      : 'text-slate-200 hover:bg-slate-800 hover:text-white'
+                  }`}
+                >
+                  <span>{country.name}</span>
+                  {value === country.id && (
+                    <svg className="w-5 h-5 text-blue-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+                    </svg>
+                  )}
+                </div>
+              ))
+            ) : (
+              <div className="p-4 text-slate-400 text-center text-sm">
+                {language === 'fr' ? 'Aucun pays trouvé' : 'No country found'}
+              </div>
+            )}
+          </div>
+        </div>
       )}
     </div>
   );

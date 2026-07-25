@@ -118,6 +118,33 @@ const InscriptionDetails: React.FC<InscriptionDetailsProps> = ({ id, onBack, onR
     }
   };
 
+  const handleDelete = async () => {
+    if (!window.confirm('Êtes-vous sûr de vouloir supprimer définitivement cette inscription ? Cette action est irréversible.')) return;
+
+    try {
+      const response = await fetch(`${API_URL}/admin/delete_inscription.php`, {
+        method: 'POST',
+        headers: { 
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${localStorage.getItem('admin_token')}`
+        },
+        body: JSON.stringify({ id })
+      });
+
+      const data = await response.json();
+      if (data.success) {
+        alert('Inscription supprimée avec succès.');
+        onRefresh();
+        onBack();
+      } else {
+        alert('Erreur: ' + data.message);
+      }
+    } catch (error) {
+      console.error('Erreur:', error);
+      alert('Erreur de connexion');
+    }
+  };
+
   const handleDownload = async (url: string, filename: string) => {
     try {
       // Méthode simple : ouvrir dans un nouvel onglet avec le paramètre download
@@ -214,6 +241,13 @@ const InscriptionDetails: React.FC<InscriptionDetailsProps> = ({ id, onBack, onR
               Email Notification
             </button>
 
+            <button
+              onClick={handleDelete}
+              className="px-6 py-3 bg-red-600 hover:bg-red-700 text-white font-bold rounded-xl transition-all shadow-lg shadow-red-600/20"
+            >
+              Supprimer
+            </button>
+
             {inscription.statut_paiement === 'paye' && (
               <button
                 onClick={handleSendBadge}
@@ -265,7 +299,17 @@ const InscriptionDetails: React.FC<InscriptionDetailsProps> = ({ id, onBack, onR
                   <InfoRow label="ID" value={`#${inscription.id}`} />
                   <InfoRow label="Type d'inscription" value={inscription.type_inscription} />
                   <InfoRow label="Nom complet" value={`${inscription.prenom} ${inscription.nom}`} />
-                  <InfoRow label="Date naissance" value={new Date(inscription.date_naissance).toLocaleDateString()} />
+                  <InfoRow 
+                    label="Date naissance" 
+                    value={
+                      inscription.date_naissance && inscription.date_naissance !== '0000-00-00'
+                        ? (() => {
+                            const date = new Date(inscription.date_naissance);
+                            return isNaN(date.getTime()) ? inscription.date_naissance : date.toLocaleDateString();
+                          })()
+                        : 'Non renseigné'
+                    } 
+                  />
                   <InfoRow label="Nationalité" value={inscription.nationalite} />
                   <InfoRow label="Langue d'inscription" value={inscription.langue === 'en' ? 'Anglais' : 'Français'} />
                 </div>
@@ -278,8 +322,8 @@ const InscriptionDetails: React.FC<InscriptionDetailsProps> = ({ id, onBack, onR
                   <InfoRow label="Téléphone" value={inscription.telephone_principal} />
                   <InfoRow label="WhatsApp" value={inscription.whatsapp_autre || inscription.telephone_principal} />
                   <InfoRow label="Pays résidence" value={inscription.pays_residence} />
-                  <InfoRow label="Profession" value={inscription.profession_principale} />
-                  <InfoRow label="Entreprise" value={inscription.entreprise} />
+                  <InfoRow label="Chapitre" value={inscription.chapitre_appartenance || inscription.profession_principale} />
+                  <InfoRow label="Position/Fonction" value={inscription.fonction_fgbmfi || inscription.entreprise} />
                 </div>
               </div>
             </div>

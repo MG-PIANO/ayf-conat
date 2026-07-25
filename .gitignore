@@ -3,6 +3,7 @@
 /dist
 /logs
 /uploads
+/Formulaire AYF CONAT
 .env
 *.log
 .vscode/
@@ -11,3 +12,4 @@ api/email_debug.log
 api/wortispay_webhook.log
 api/debug_update.log
 api/debug_error.log
+api/uploads/

@@ -23,7 +23,9 @@ try {
         'inscriptions_individuelles' => "SELECT COUNT(*) as total FROM inscriptions WHERE type_inscription = 'individuel'",
         'inscriptions_nations' => "SELECT COUNT(*) as total FROM inscriptions WHERE type_inscription = 'nation'",
         'paiements_en_attente' => "SELECT COUNT(*) as total FROM inscriptions WHERE statut_paiement = 'en_attente'",
-        'paiements_valides' => "SELECT COUNT(*) as total FROM inscriptions WHERE statut_paiement = 'paye'"
+        'paiements_valides' => "SELECT COUNT(*) as total FROM inscriptions WHERE statut_paiement = 'paye'",
+        'pass_officiel' => "SELECT COUNT(*) as total FROM inscriptions WHERE pass_type = 'officiel'",
+        'pass_gratuit' => "SELECT COUNT(*) as total FROM inscriptions WHERE pass_type = 'gratuit'"
     ];
     
     foreach ($queries as $key => $query) {
@@ -31,21 +33,25 @@ try {
         $stats[$key] = $stmt->fetch(PDO::FETCH_ASSOC)['total'];
     }
     
-    // Revenu total
-    $query = "SELECT SUM(CASE 
-                WHEN type_inscription = 'individuel' THEN 100 
-                WHEN type_inscription = 'nation' THEN 5000
-                ELSE 0 
-              END) as total 
-              FROM inscriptions 
-              WHERE statut_paiement = 'paye'";
+    // Revenu total réel basé sur les paiements
+    $query = "SELECT SUM(montant_paiement) as total FROM inscriptions WHERE statut_paiement = 'paye'";
     $stmt = $db->query($query);
-    $stats['revenu_total'] = $stmt->fetch(PDO::FETCH_ASSOC)['total'] ?? 0;
+    $stats['revenu_total'] = floatval($stmt->fetch(PDO::FETCH_ASSOC)['total'] ?? 0);
+
+    // Stats par pays
+    $query = "SELECT pays_residence as pays, COUNT(*) as nb FROM inscriptions GROUP BY pays_residence ORDER BY nb DESC";
+    $stmt = $db->query($query);
+    $stats['par_pays'] = $stmt->fetchAll(PDO::FETCH_ASSOC);
     
     // Récupérer toutes les inscriptions
     $query = "SELECT 
                 id, 
                 type_inscription, 
+                pass_type,
+                chapitre_appartenance,
+                fonction_fgbmfi,
+                profession_principale,
+                entreprise,
                 COALESCE(nom, '') as nom, 
                 COALESCE(prenom, '') as prenom, 
                 COALESCE(email, email_officiel, '') as email,

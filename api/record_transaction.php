@@ -39,10 +39,13 @@ try {
     $type_inscription = $data['type_inscription'] ?? 'individuel';
 
     // Normaliser le statut
-    if (in_array($statut_raw, ['reussi', 'success', 'paye', 'valide'])) {
+    $success_variants = ['reussi', 'success', 'paye', 'valide', 'completed', 'approved', 'accepted', 'authorized', 'ts'];
+    $fail_variants = ['echoue', 'failed', 'failure', 'echec', 'rejected', 'cancelled', 'declined', 'refused'];
+
+    if (in_array($statut_raw, $success_variants)) {
         $statut = 'reussi';
         $statut_insc = 'paye';
-    } elseif (in_array($statut_raw, ['echoue', 'failed', 'failure', 'echec'])) {
+    } elseif (in_array($statut_raw, $fail_variants)) {
         $statut = 'echoue';
         $statut_insc = 'echoue';
     } else {
@@ -51,13 +54,14 @@ try {
     }
 
     // Déterminer le réseau depuis l'opérateur ou le téléphone
-    if (in_array(strtoupper($operateur), ['CB', 'CARD', 'CARTE', 'CARTE_BANCAIRE', 'VISA', 'MASTERCARD'])) {
+    $op_upper = strtoupper($operateur);
+    if ($op_upper === 'CB' || $op_upper === 'CARD' || $op_upper === 'CARTE' || strpos($op_upper, 'VISA') !== false || strpos($op_upper, 'MASTERCARD') !== false) {
         $reseau = 'CB';
         $methode_paiement = 'carte_bancaire';
-    } elseif (in_array(strtoupper($operateur), ['MTN', 'mtn'])) {
+    } elseif ($op_upper === 'MTN') {
         $reseau = 'MTN';
         $methode_paiement = 'mobile_money';
-    } elseif (in_array(strtoupper($operateur), ['AIRTEL', 'airtel'])) {
+    } elseif ($op_upper === 'AIRTEL') {
         $reseau = 'AIRTEL';
         $methode_paiement = 'mobile_money';
     } else {
@@ -72,6 +76,8 @@ try {
         else $reseau = 'MTN';
     }
 
+    $devise = $data['devise'] ?? ($methode_paiement === 'carte_bancaire' ? 'USD' : 'XAF');
+
     // Récupérer le nom du client depuis la table inscriptions
     $nom_client = 'Client';
     if ($inscription_id) {
@@ -80,9 +86,14 @@ try {
         $user = $stmt->fetch(PDO::FETCH_ASSOC);
         if ($user) {
             $nom_client = trim($user['prenom'] . ' ' . $user['nom']);
-            // Utiliser le montant réel si non fourni
+            // Utiliser le montant réel si non fourni (en XAF pour mobile, ou adapté si carte)
             if ($montant == 0 && !empty($user['montant_paiement'])) {
-                $montant = floatval($user['montant_paiement']);
+                if ($methode_paiement === 'carte_bancaire') {
+                    $is_nation = (($user['type_inscription'] ?? 'individuel') === 'nation');
+                    $montant = $is_nation ? 4672.90 : 93.46;
+                } else {
+                    $montant = floatval($user['montant_paiement']);
+                }
             }
         }
     }
@@ -99,15 +110,15 @@ try {
 
     if ($existing) {
         // Mettre à jour le statut si changé
-        $upd = $db->prepare("UPDATE transactions_paiement SET statut = ?, transaction_id_wortis = ?, montant = ?, taux_commission = ?, montant_commission = ?, montant_net = ?, date_maj = NOW() WHERE id = ?");
-        $upd->execute([$statut, $transaction_id, $montant, $taux_commission, $montant_commission, $montant_net, $existing['id']]);
+        $upd = $db->prepare("UPDATE transactions_paiement SET statut = ?, transaction_id_wortis = ?, montant = ?, devise = ?, taux_commission = ?, montant_commission = ?, montant_net = ?, date_maj = NOW() WHERE id = ?");
+        $upd->execute([$statut, $transaction_id, $montant, $devise, $taux_commission, $montant_commission, $montant_net, $existing['id']]);
         $action = 'updated';
     } else {
         // Créer la nouvelle entrée
         $ins = $db->prepare("
             INSERT INTO transactions_paiement 
-            (inscription_id, reference, transaction_id_wortis, nom_client, telephone, montant, taux_commission, montant_commission, montant_net, methode_paiement, reseau, statut, type_inscription, ip_client)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            (inscription_id, reference, transaction_id_wortis, nom_client, telephone, montant, devise, taux_commission, montant_commission, montant_net, methode_paiement, reseau, statut, type_inscription, ip_client)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         ");
         $ins->execute([
             $inscription_id,
@@ -116,6 +127,7 @@ try {
             $nom_client,
             $telephone,
             $montant,
+            $devise,
             $taux_commission,
             $montant_commission,
             $montant_net,
@@ -130,8 +142,8 @@ try {
 
     // Mettre à jour aussi la table inscriptions
     if ($inscription_id && $statut !== 'en_attente') {
-        $db->prepare("UPDATE inscriptions SET statut_paiement = ?, transaction_id = ?, methode_paiement = 'mobile_money' WHERE id = ?")
-           ->execute([$statut_insc, $transaction_id, $inscription_id]);
+        $db->prepare("UPDATE inscriptions SET statut_paiement = ?, transaction_id = ?, methode_paiement = ? WHERE id = ?")
+           ->execute([$statut_insc, $transaction_id, $methode_paiement, $inscription_id]);
     }
 
     echo json_encode([

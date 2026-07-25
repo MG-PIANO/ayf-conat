@@ -202,6 +202,7 @@ try {
         $email = trim($_POST['email']);
         $adresse_complete = trim($_POST['adresse_complete'] ?? '');
         $langue = $_POST['langue'] ?? 'fr';
+        $pass_type = $_POST['pass_type'] ?? 'officiel';
 
         // FGBMFI
         $est_membre_fgbmfi = isset($_POST['est_membre_fgbmfi']) ? 1 : 0;
@@ -250,6 +251,7 @@ try {
         // Insertion pour individu
         $query = "INSERT INTO inscriptions (
                     type_inscription,
+                    pass_type,
                     nom,
                     prenom,
                     sexe,
@@ -294,9 +296,11 @@ try {
                     service_conciergerie,
                     langue,
                     statut_paiement,
+                    montant_paiement,
                     date_creation
                   ) VALUES (
                     :type_inscription,
+                    :pass_type,
                     :nom,
                     :prenom,
                     :sexe,
@@ -340,13 +344,20 @@ try {
                     :document_passeport,
                     :service_conciergerie,
                     :langue,
-                    'en_attente',
+                    :statut_paiement,
+                    :montant_paiement,
                     NOW()
                   )";
 
         $stmt = $db->prepare($query);
 
         // Liaison des paramètres
+        $montant_val = floatval($_POST['montant_paiement'] ?? 0);
+        $statut_final = ($pass_type === 'gratuit') ? 'paye' : 'en_attente';
+
+        $stmt->bindParam(':montant_paiement', $montant_val);
+        $stmt->bindParam(':statut_paiement', $statut_final);
+        $stmt->bindParam(':pass_type', $pass_type);
         $stmt->bindParam(':type_inscription', $type_inscription);
         $stmt->bindParam(':nom', $nom);
         $stmt->bindParam(':prenom', $prenom);
@@ -393,15 +404,37 @@ try {
         $stmt->bindParam(':langue', $langue);
 
         if ($stmt->execute()) {
+            $last_id = $db->lastInsertId();
             $response['success'] = true;
             $response['message'] = 'Inscription individuelle enregistrée avec succès';
             $response['data'] = [
-                'id' => $db->lastInsertId(),
+                'id' => $last_id,
                 'type' => 'individuel',
                 'nom' => $nom,
                 'prenom' => $prenom,
-                'email' => $email
+                'email' => $email,
+                'pass_type' => $pass_type
             ];
+
+            // Si c'est un pass gratuit, on génère le badge tout de suite
+            if ($pass_type === 'gratuit') {
+                try {
+                    require_once 'generate_badge.php';
+                    generateBadge($last_id);
+                    
+                    require_once 'send_confirmation.php';
+                    sendConfirmationEmail([
+                        'inscription_id' => $last_id,
+                        'nom_complet' => "$prenom $nom",
+                        'email' => $email,
+                        'type_inscription' => 'individuel',
+                        'status' => 'success',
+                        'data' => ['prenom' => $prenom, 'nom' => $nom]
+                    ]);
+                } catch (Exception $badgeErr) {
+                    error_log("Erreur badge gratuit: " . $badgeErr->getMessage());
+                }
+            }
         }
         else {
             throw new Exception('Erreur lors de l\'enregistrement de l\'inscription individuelle');

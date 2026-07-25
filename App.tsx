@@ -46,10 +46,22 @@ const AppContent: React.FC = () => {
 
     window.addEventListener('hashchange', handleHashChange);
     
-    // Auto-detect payment return
+    // Auto-detect payment return or test mode
+    const hash = window.location.hash;
     const urlParams = new URLSearchParams(window.location.search);
-    if (urlParams.get('status') || urlParams.get('transid') || urlParams.get('transID')) {
-      setCurrentView('formulaire');
+    const isTestMode = urlParams.get('test') === 'admin';
+    const isPaymentReturn = urlParams.get('status') || urlParams.get('transid') || urlParams.get('transID');
+
+    if (isPaymentReturn || isTestMode) {
+      if (hash === '#formulaire' || isPaymentReturn) {
+        setCurrentView('formulaire');
+      } else {
+        handleHashChange();
+      }
+    } else if (hash === '#formulaire') {
+      // Bloquer l'accès au formulaire si pas en mode test
+      setCurrentView('home');
+      window.location.hash = '';
     } else {
       handleHashChange();
     }
@@ -57,7 +69,7 @@ const AppContent: React.FC = () => {
     return () => window.removeEventListener('hashchange', handleHashChange);
   }, []);
 
-  const navigateTo = (view: 'home' | 'formulaire' | 'error' | 'admin' | 'admin-dashboard', hash?: string) => {
+  const navigateTo = (view: 'home' | 'formulaire' | 'error' | 'admin-login' | 'admin-dashboard' | 'logistique-login' | 'logistique-dashboard' | 'transfer-dashboard', hash?: string) => {
     console.log('Navigation vers:', view);
     
     if (hash !== undefined) {
@@ -67,13 +79,13 @@ const AppContent: React.FC = () => {
         case 'formulaire':
           window.location.hash = '#formulaire';
           break;
-        case 'admin':
+        case 'admin-login':
           window.location.hash = '#admin';
           break;
         case 'admin-dashboard':
           window.location.hash = '#admin-dashboard';
           break;
-        case 'logistique-admin':
+        case 'logistique-login':
           window.location.hash = '#logistique-admin';
           break;
         case 'logistique-dashboard':
@@ -90,11 +102,11 @@ const AppContent: React.FC = () => {
       }
     }
     
-    if (view === 'admin') {
+    if (view === 'admin-login') {
       setCurrentView('admin-login');
     } else if (view === 'admin-dashboard') {
       setCurrentView('admin-dashboard');
-    } else if (view === 'logistique-admin') {
+    } else if (view === 'logistique-login') {
       setCurrentView('logistique-login');
     } else if (view === 'logistique-dashboard') {
       setCurrentView('logistique-dashboard');
@@ -109,13 +121,13 @@ const AppContent: React.FC = () => {
   const shouldShowHeader = currentView !== 'admin-dashboard' && currentView !== 'logistique-dashboard' && currentView !== 'transfer-dashboard';
 
   return (
-    <div className="min-h-screen flex flex-col bg-slate-50">
+    <div className="min-h-screen flex flex-col bg-[#0A192F]">
       {/* Header conditionnel */}
       {shouldShowHeader && (
         <Header 
           onNavigate={(hash) => navigateTo('home', hash)} 
           onDashboard={() => navigateTo('formulaire')}
-          onAdmin={() => navigateTo('admin')}
+          onAdmin={() => navigateTo('admin-login')}
         />
       )}
       
@@ -131,7 +143,7 @@ const AppContent: React.FC = () => {
         )}
 
         {currentView === 'formulaire' && (
-          <div className="py-24 bg-[#0A192F] min-h-screen">
+          <div className="pt-10 pb-20 bg-[#0A192F] min-h-screen">
             <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
               <button 
                 onClick={() => navigateTo('home')}
@@ -160,13 +172,13 @@ const AppContent: React.FC = () => {
         )}
 
         {currentView === 'logistique-login' && (
-          <div className="min-h-screen bg-slate-50">
+          <div className="min-h-screen bg-[#0A192F]">
             <LogistiqueLogin onNavigate={(hash) => navigateTo('home', hash)} />
           </div>
         )}
 
         {currentView === 'logistique-dashboard' && (
-          <div className="min-h-screen bg-slate-50">
+          <div className="min-h-screen bg-[#0A192F]">
             <LogistiqueDashboard onNavigate={(hash) => navigateTo('home', hash)} />
           </div>
         )}
@@ -176,7 +188,7 @@ const AppContent: React.FC = () => {
         )}
 
         {currentView === 'error' && (
-          <div className="bg-white min-h-[80vh] flex items-center justify-center pt-20">
+          <div className="bg-[#0A192F] min-h-[80vh] flex items-center justify-center pt-20">
             <ErrorDisplay onBack={() => navigateTo('home')} />
           </div>
         )}

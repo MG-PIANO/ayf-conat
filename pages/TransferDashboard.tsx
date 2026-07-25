@@ -11,7 +11,7 @@ const TransferDashboard: React.FC = () => {
   const [transactions, setTransactions] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
-  const [filterReseau, setFilterReseau] = useState<'TOUT' | 'MTN' | 'AIRTEL' | 'CB'>('TOUT');
+  const [filterReseau, setFilterReseau] = useState<'TOUT' | 'MTN' | 'AIRTEL' | 'CB' | 'INCONNU'>('TOUT');
   const [apiStatus, setApiStatus] = useState<'checking' | 'ok' | 'error'>('checking');
   const [lastRefresh, setLastRefresh] = useState<Date | null>(null);
 
@@ -52,7 +52,10 @@ const TransferDashboard: React.FC = () => {
 
   useEffect(() => { fetchStats(); }, []);
 
-  const formatAmount = (amount: number) => new Intl.NumberFormat('fr-FR').format(amount);
+  const formatAmount = (amount: number, isEur = false) => new Intl.NumberFormat('fr-FR', {
+    minimumFractionDigits: isEur ? 2 : 0,
+    maximumFractionDigits: isEur ? 2 : 0
+  }).format(amount);
 
   const donutData = stats ? [
     { name: 'Réussi', value: Number(stats.reussies), color: '#10b981' },
@@ -215,12 +218,12 @@ const TransferDashboard: React.FC = () => {
                       <div className="flex justify-between items-end mb-2">
                         <div>
                           <p className="text-xs text-indigo-200">Total Encaissé (Brut)</p>
-                          <p className="text-2xl font-black">{formatAmount(stats.finances?.EUR?.brut || 0)} €</p>
+                          <p className="text-2xl font-black">{formatAmount(stats.finances?.EUR?.brut || 0, true)} €</p>
                         </div>
                       </div>
                       <div className="flex justify-between text-xs pt-2 border-t border-white/10">
-                        <p>Net: <span className="font-bold">{formatAmount(stats.finances?.EUR?.net || 0)} €</span></p>
-                        <p>Com: <span className="font-bold">{formatAmount(stats.finances?.EUR?.commission || 0)} €</span></p>
+                        <p>Net: <span className="font-bold">{formatAmount(stats.finances?.EUR?.net || 0, true)} €</span></p>
+                        <p>Brut USD: <span className="font-bold">{formatAmount(stats.finances?.USD?.brut || 0, true)} $</span></p>
                       </div>
                     </div>
                     
@@ -357,9 +360,10 @@ const TransferDashboard: React.FC = () => {
                     <div className="flex flex-wrap gap-2">
                       {[
                         { key: 'TOUT', label: 'Tout', count: transactions.length, activeColor: 'bg-slate-600 text-white', inactiveColor: 'bg-slate-900 text-slate-400 hover:bg-slate-700' },
-                        { key: 'MTN',    label: 'MTL Money',    count: transactions.filter(t => t.reseau === 'MTN').length,    activeColor: 'bg-cyan-500/30 text-cyan-300 border-cyan-500/50', inactiveColor: 'bg-slate-900 text-slate-400 hover:bg-cyan-500/10 hover:text-cyan-400' },
-                        { key: 'AIRTEL', label: 'RTL Money', count: transactions.filter(t => t.reseau === 'AIRTEL').length, activeColor: 'bg-violet-500/30 text-violet-300 border-violet-500/50',    inactiveColor: 'bg-slate-900 text-slate-400 hover:bg-violet-500/10 hover:text-violet-400' },
+                        { key: 'MTN',    label: 'MTN Mobile Money',    count: transactions.filter(t => t.reseau === 'MTN').length,    activeColor: 'bg-cyan-500/30 text-cyan-300 border-cyan-500/50', inactiveColor: 'bg-slate-900 text-slate-400 hover:bg-cyan-500/10 hover:text-cyan-400' },
+                        { key: 'AIRTEL', label: 'Airtel Money', count: transactions.filter(t => t.reseau === 'AIRTEL').length, activeColor: 'bg-violet-500/30 text-violet-300 border-violet-500/50',    inactiveColor: 'bg-slate-900 text-slate-400 hover:bg-violet-500/10 hover:text-violet-400' },
                         { key: 'CB',     label: 'Carte Bancaire', count: transactions.filter(t => t.reseau === 'CB').length, activeColor: 'bg-blue-500/30 text-blue-300 border-blue-500/50', inactiveColor: 'bg-slate-900 text-slate-400 hover:bg-blue-500/10 hover:text-blue-400' },
+                        { key: 'INCONNU', label: 'Autres / Inconnu', count: transactions.filter(t => t.reseau === 'INCONNU' || !t.reseau).length, activeColor: 'bg-slate-500/30 text-slate-300 border-slate-500/50', inactiveColor: 'bg-slate-900 text-slate-400 hover:bg-slate-700' },
                       ].map(f => (
                         <button
                           key={f.key}
@@ -422,17 +426,17 @@ const TransferDashboard: React.FC = () => {
                                   t.reseau === 'AIRTEL' ? 'bg-violet-500/20 text-violet-400' :
                                                           'bg-slate-500/20 text-slate-400'
                                 }`}>
-                                  {t.reseau === 'CB' ? '💳 Carte Bancaire' : t.reseau === 'AIRTEL' ? '📱 RTL Money' : t.reseau === 'MTN' ? '📱 MTL Money' : t.reseau || 'INCONNU'}
+                                  {t.reseau === 'CB' ? '💳 Carte Bancaire' : t.reseau === 'AIRTEL' ? '📱 Airtel Money' : t.reseau === 'MTN' ? '📱 MTN Mobile Money' : t.reseau || 'INCONNU'}
                                 </span>
                               </td>
                               <td className="px-6 py-4 text-white font-bold">
-                                {t.montant ? `${formatAmount(Number(t.montant))} ${t.devise || (t.reseau === 'CB' ? 'EUR' : 'XAF')}` : <span className="text-slate-600">—</span>}
+                                {t.montant ? `${formatAmount(Number(t.montant), t.devise === 'EUR' || t.devise === 'USD' || t.reseau === 'CB')} ${t.devise || (t.reseau === 'CB' ? 'EUR' : 'XAF')}` : <span className="text-slate-600">—</span>}
                               </td>
                               <td className="px-6 py-4 text-amber-400 font-bold">
-                                {t.montant_commission ? `${formatAmount(Number(t.montant_commission))} ${t.devise || (t.reseau === 'CB' ? 'EUR' : 'XAF')}` : <span className="text-slate-600">—</span>}
+                                {t.montant_commission ? `${formatAmount(Number(t.montant_commission), t.devise === 'EUR' || t.devise === 'USD' || t.reseau === 'CB')} ${t.devise || (t.reseau === 'CB' ? 'EUR' : 'XAF')}` : <span className="text-slate-600">—</span>}
                               </td>
                               <td className="px-6 py-4 text-emerald-400 font-bold">
-                                {t.montant_net ? `${formatAmount(Number(t.montant_net))} ${t.devise || (t.reseau === 'CB' ? 'EUR' : 'XAF')}` : <span className="text-slate-600">—</span>}
+                                {t.montant_net ? `${formatAmount(Number(t.montant_net), t.devise === 'EUR' || t.devise === 'USD' || t.reseau === 'CB')} ${t.devise || (t.reseau === 'CB' ? 'EUR' : 'XAF')}` : <span className="text-slate-600">—</span>}
                               </td>
                               <td className="px-6 py-4">{getStatutBadge(t.statut || t.statut_paiement)}</td>
                             </tr>
@@ -448,7 +452,7 @@ const TransferDashboard: React.FC = () => {
                       <div className="bg-slate-800 rounded-xl p-5 border border-white/10 shadow-xl">
                         <h3 className="text-sm font-bold text-white uppercase tracking-wider mb-4 flex items-center gap-2">
                           <BarChart3 size={16} className="text-emerald-400" />
-                          RÉCAPITULATIF — {filterReseau === 'CB' ? 'Carte Bancaire (EUR)' : filterReseau === 'MTN' ? 'MTL Money (XAF)' : 'RTL Money (XAF)'}
+                          RÉCAPITULATIF — {filterReseau === 'CB' ? 'Carte Bancaire (EUR)' : filterReseau === 'MTN' ? 'MTN Mobile Money (XAF)' : 'Airtel Money (XAF)'}
                         </h3>
                         
                         <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
@@ -458,15 +462,15 @@ const TransferDashboard: React.FC = () => {
                           </div>
                           <div>
                             <p className="text-xs text-slate-400 mb-1">Total brut</p>
-                            <p className="text-xl font-black text-white">{formatAmount(filterReseau === 'CB' ? summaryEUR.gross : summaryXAF.gross)} {filterReseau === 'CB' ? 'EUR' : 'XAF'}</p>
+                            <p className="text-xl font-black text-white">{formatAmount(filterReseau === 'CB' ? summaryEUR.gross : summaryXAF.gross, filterReseau === 'CB')} {filterReseau === 'CB' ? 'EUR' : 'XAF'}</p>
                           </div>
                           <div>
                             <p className="text-xs text-slate-400 mb-1">Commission totale ({filterReseau === 'CB' ? '7%' : '5%'})</p>
-                            <p className="text-xl font-black text-amber-400">{formatAmount(filterReseau === 'CB' ? summaryEUR.commission : summaryXAF.commission)} {filterReseau === 'CB' ? 'EUR' : 'XAF'}</p>
+                            <p className="text-xl font-black text-amber-400">{formatAmount(filterReseau === 'CB' ? summaryEUR.commission : summaryXAF.commission, filterReseau === 'CB')} {filterReseau === 'CB' ? 'EUR' : 'XAF'}</p>
                           </div>
                           <div>
                             <p className="text-xs text-slate-400 mb-1">Part organisateur (Net)</p>
-                            <p className="text-xl font-black text-emerald-400">{formatAmount(filterReseau === 'CB' ? summaryEUR.net : summaryXAF.net)} {filterReseau === 'CB' ? 'EUR' : 'XAF'}</p>
+                            <p className="text-xl font-black text-emerald-400">{formatAmount(filterReseau === 'CB' ? summaryEUR.net : summaryXAF.net, filterReseau === 'CB')} {filterReseau === 'CB' ? 'EUR' : 'XAF'}</p>
                           </div>
                         </div>
                       </div>

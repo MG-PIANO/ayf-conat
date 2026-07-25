@@ -22,6 +22,11 @@ interface Inscription {
   nom_complet: string;
   email: string;
   pays: string;
+  pass_type: string;
+  chapitre_appartenance: string | null;
+  fonction_fgbmfi: string | null;
+  profession_principale: string | null;
+  entreprise: string | null;
   statut_paiement: string;
   date_formatee: string;
   date_creation: string;
@@ -43,6 +48,10 @@ const AdminDashboard: React.FC = () => {
   const [searchTerm, setSearchTerm] = useState('');
   const [filterType, setFilterType] = useState('tous');
   const [filterStatus, setFilterStatus] = useState('tous');
+  const [filterCountry, setFilterCountry] = useState('tous');
+  const [showCongoReport, setShowCongoReport] = useState(false);
+  const [congoData, setCongoData] = useState<{inscriptions: any[], stats_chapitres: any[]} | null>(null);
+  const [loadingCongo, setLoadingCongo] = useState(false);
   const [currentPage, setCurrentPage] = useState(1);
   const itemsPerPage = 10;
 
@@ -118,6 +127,10 @@ const AdminDashboard: React.FC = () => {
     if (filterStatus !== 'tous') {
       filtered = filtered.filter(ins => ins.statut_paiement === filterStatus);
     }
+
+    if (filterCountry !== 'tous') {
+      filtered = filtered.filter(ins => ins.pays === filterCountry);
+    }
     
     setFilteredInscriptions(filtered);
     setCurrentPage(1);
@@ -148,15 +161,39 @@ const AdminDashboard: React.FC = () => {
     window.location.reload();
   };
 
-  const getStatutBadge = (statut: string) => {
+  const fetchCongoReport = async () => {
+    setLoadingCongo(true);
+    try {
+      const response = await fetch('/api/admin/congo_report.php');
+      const data = await response.json();
+      if (data.success) {
+        setCongoData(data);
+        setShowCongoReport(true);
+      }
+    } catch (error) {
+      console.error('Erreur rapport Congo:', error);
+    } finally {
+      setLoadingCongo(false);
+    }
+  };
+
+  const getStatutBadge = (statut: string, passType: string) => {
+    if (passType === 'gratuit') {
+      return <span className="px-3 py-1 bg-purple-500/20 text-purple-400 rounded-full text-xs font-bold uppercase tracking-wider">Pass Gratuit</span>;
+    }
     switch(statut) {
       case 'paye':
         return <span className="px-3 py-1 bg-emerald-500/20 text-emerald-400 rounded-full text-xs font-bold">Payé</span>;
       case 'en_attente':
         return <span className="px-3 py-1 bg-amber-500/20 text-amber-400 rounded-full text-xs font-bold">En attente</span>;
       default:
-        return <span className="px-3 py-1 bg-red-500/20 text-red-400 rounded-full text-xs font-bold">{statut}</span>;
+        return <span className="px-3 py-1 bg-red-500/20 text-red-400 rounded-full text-xs font-bold uppercase">{statut}</span>;
     }
+  };
+
+  const getPassTypeBadge = (type: string) => {
+    if (type === 'gratuit') return <span className="px-3 py-1 bg-purple-500/20 text-purple-400 rounded-full text-[10px] font-bold">GRATUIT</span>;
+    return <span className="px-3 py-1 bg-blue-500/20 text-blue-400 rounded-full text-[10px] font-bold">OFFICIEL</span>;
   };
 
   const getTypeBadge = (type: string) => {
@@ -202,11 +239,20 @@ const AdminDashboard: React.FC = () => {
           <div className="flex gap-4">
             <button
               onClick={() => window.print()}
-              className="px-4 py-2 bg-blue-600/20 text-blue-400 rounded-xl hover:bg-blue-600/30 transition-all font-bold flex items-center gap-2"
+              className="px-4 py-2 bg-slate-700/50 text-slate-300 rounded-xl hover:bg-slate-700 transition-all font-bold flex items-center gap-2 border border-slate-600/30"
             >
               <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" /></svg>
-              Rapport PDF
+              Imprimer Ecran
             </button>
+            <a
+              href={`${API_URL}/admin/download_pdf.php?filter=paid`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="px-4 py-2 bg-blue-600/20 text-blue-400 rounded-xl hover:bg-blue-600/30 transition-all font-bold flex items-center gap-2 border border-blue-500/30"
+            >
+              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" /></svg>
+              Télécharger PDF Payés 💳
+            </a>
             <button
               onClick={() => window.location.hash = '#transfer-dashboard'}
               className="px-4 py-2 bg-indigo-600/20 text-indigo-400 rounded-xl hover:bg-indigo-600/30 transition-all font-bold flex items-center gap-2"
@@ -305,47 +351,85 @@ const AdminDashboard: React.FC = () => {
 
         {/* Filtres et recherche */}
         <div className="bg-slate-800 rounded-2xl border border-white/5 p-6 mb-8">
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-            <div className="md:col-span-2">
+          <div className="grid grid-cols-1 md:grid-cols-5 gap-4">
+            <div className="md:col-span-1">
               <label className="block text-sm font-bold text-slate-400 mb-2">Rechercher</label>
               <div className="relative">
                 <input
                   type="text"
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
-                  placeholder="Rechercher par nom, email ou ID..."
-                  className="w-full bg-slate-900 border border-white/10 rounded-xl pl-12 pr-4 py-3 text-white focus:ring-2 focus:ring-blue-600 outline-none"
+                  placeholder="Nom, email..."
+                  className="w-full bg-slate-900 border border-white/10 rounded-xl pl-10 pr-4 py-2.5 text-white focus:ring-2 focus:ring-blue-600 outline-none text-sm"
                 />
-                <svg className="w-5 h-5 text-slate-400 absolute left-4 top-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <svg className="w-4 h-4 text-slate-400 absolute left-3.5 top-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
                 </svg>
               </div>
             </div>
             
             <div>
-              <label className="block text-sm font-bold text-slate-400 mb-2">Type d'inscription</label>
+              <label className="block text-sm font-bold text-slate-400 mb-2">Type</label>
               <select
                 value={filterType}
                 onChange={(e) => setFilterType(e.target.value)}
-                className="w-full bg-slate-900 border border-white/10 rounded-xl px-4 py-3 text-white focus:ring-2 focus:ring-blue-600 outline-none"
+                className="w-full bg-slate-900 border border-white/10 rounded-xl px-4 py-2.5 text-white focus:ring-2 focus:ring-blue-600 outline-none text-sm"
               >
                 <option value="tous">Tous les types</option>
                 <option value="individuel">Individuel</option>
                 <option value="nation">Nation</option>
               </select>
             </div>
+
+            <div>
+              <label className="block text-sm font-bold text-slate-400 mb-2">Pays</label>
+              <select
+                value={filterCountry}
+                onChange={(e) => setFilterCountry(e.target.value)}
+                className="w-full bg-slate-900 border border-white/10 rounded-xl px-4 py-2.5 text-white focus:ring-2 focus:ring-blue-600 outline-none text-sm"
+              >
+                <option value="tous">Tous les pays</option>
+                {Array.from(new Set(inscriptions.map(ins => ins.pays))).sort().map(p => (
+                  <option key={p} value={p}>{p}</option>
+                ))}
+              </select>
+            </div>
             
             <div>
-              <label className="block text-sm font-bold text-slate-400 mb-2">Statut paiement</label>
+              <label className="block text-sm font-bold text-slate-400 mb-2">Statut</label>
               <select
                 value={filterStatus}
                 onChange={(e) => setFilterStatus(e.target.value)}
-                className="w-full bg-slate-900 border border-white/10 rounded-xl px-4 py-3 text-white focus:ring-2 focus:ring-blue-600 outline-none"
+                className="w-full bg-slate-900 border border-white/10 rounded-xl px-4 py-2.5 text-white focus:ring-2 focus:ring-blue-600 outline-none text-sm"
               >
                 <option value="tous">Tous les statuts</option>
                 <option value="paye">Payé</option>
                 <option value="en_attente">En attente</option>
               </select>
+            </div>
+
+            <div className="flex items-end gap-2">
+               <button
+                 onClick={() => {
+                   setFilterCountry('Congo (Brazzaville)');
+                   setFilterType('tous');
+                   setFilterStatus('tous');
+                 }}
+                 className="flex-1 py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl transition-all font-bold text-xs shadow-lg shadow-emerald-900/20"
+               >
+                 FILTRER CONGO 🇨🇬
+               </button>
+               <a
+                 href={`${API_URL}/admin/download_pdf.php?filter=congo`}
+                 target="_blank"
+                 rel="noopener noreferrer"
+                 className="p-2.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl transition-all shadow-lg flex items-center justify-center border border-emerald-500/30"
+                 title="Télécharger PDF Congo 🇨🇬"
+               >
+                 <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                 </svg>
+               </a>
             </div>
           </div>
         </div>
@@ -377,8 +461,8 @@ const AdminDashboard: React.FC = () => {
                     <tr className="bg-slate-900/50">
                       <th className="px-6 py-4 text-left text-xs font-bold text-slate-400 uppercase tracking-wider">ID</th>
                       <th className="px-6 py-4 text-left text-xs font-bold text-slate-400 uppercase tracking-wider">Participant</th>
-                      <th className="px-6 py-4 text-left text-xs font-bold text-slate-400 uppercase tracking-wider">Type</th>
-                      <th className="px-6 py-4 text-left text-xs font-bold text-slate-400 uppercase tracking-wider">Pays</th>
+                      <th className="px-6 py-4 text-left text-xs font-bold text-slate-400 uppercase tracking-wider">Pass / Type</th>
+                      <th className="px-6 py-4 text-left text-xs font-bold text-slate-400 uppercase tracking-wider">Pays / Chapitre</th>
                       <th className="px-6 py-4 text-left text-xs font-bold text-slate-400 uppercase tracking-wider">Statut</th>
                       <th className="px-6 py-4 text-left text-xs font-bold text-slate-400 uppercase tracking-wider">Date</th>
                       <th className="px-6 py-4 text-left text-xs font-bold text-slate-400 uppercase tracking-wider">Badge & QR</th>
@@ -394,9 +478,30 @@ const AdminDashboard: React.FC = () => {
                           <div className="text-white font-medium">{inscription.nom_complet}</div>
                           <div className="text-slate-400 text-xs">{inscription.email}</div>
                         </td>
-                        <td className="px-6 py-4">{getTypeBadge(inscription.type_inscription)}</td>
-                        <td className="px-6 py-4 text-white">{inscription.pays}</td>
-                        <td className="px-6 py-4">{getStatutBadge(inscription.statut_paiement)}</td>
+                        <td className="px-6 py-4">
+                          <div className="flex flex-col gap-1">
+                            {getTypeBadge(inscription.type_inscription)}
+                            {getPassTypeBadge(inscription.pass_type)}
+                          </div>
+                        </td>
+                        <td className="px-6 py-4">
+                          <div className="text-white text-sm">{inscription.pays}</div>
+                          {inscription.pays === 'Congo (Brazzaville)' && (
+                            <>
+                              {(inscription.chapitre_appartenance || inscription.profession_principale) && (
+                                <div className="text-slate-400 text-[10px] font-bold uppercase truncate max-w-[150px]" title={inscription.chapitre_appartenance || inscription.profession_principale || ''}>
+                                  🏠 {inscription.chapitre_appartenance || inscription.profession_principale}
+                                </div>
+                              )}
+                              {(inscription.fonction_fgbmfi || inscription.entreprise) && (
+                                <div className="text-slate-500 text-[10px] font-bold uppercase truncate max-w-[150px]" title={inscription.fonction_fgbmfi || inscription.entreprise || ''}>
+                                  💼 {inscription.fonction_fgbmfi || inscription.entreprise}
+                                </div>
+                              )}
+                            </>
+                          )}
+                        </td>
+                        <td className="px-6 py-4">{getStatutBadge(inscription.statut_paiement, inscription.pass_type)}</td>
                         <td className="px-6 py-4 text-slate-400 text-sm">{inscription.date_formatee}</td>
                         <td className="px-6 py-4">
                           <div className="flex flex-col gap-2">
@@ -565,6 +670,136 @@ const AdminDashboard: React.FC = () => {
           </tbody>
         </table>
       </div>
+
+      {/* MODAL RAPPORT CONGO - DESIGN PREMIUM VERT */}
+      {showCongoReport && congoData && (
+        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-900/90 backdrop-blur-md overflow-y-auto no-print">
+          <div className="bg-white rounded-3xl w-full max-w-5xl my-auto shadow-2xl relative overflow-hidden border border-emerald-100">
+            {/* Barre de contrôle supérieure (No Print) */}
+            <div className="bg-slate-50 border-b border-slate-200 px-8 py-4 flex justify-between items-center no-print">
+              <div className="flex items-center gap-3">
+                <span className="text-2xl">🇨🇬</span>
+                <h2 className="text-xl font-black text-slate-800">Rapport de Participation Congo</h2>
+              </div>
+              <div className="flex gap-3">
+                <button 
+                  onClick={() => window.print()}
+                  className="bg-[#005e26] hover:bg-[#007a33] text-white px-6 py-2 rounded-xl font-bold flex items-center gap-2 transition-all shadow-lg shadow-emerald-900/20"
+                >
+                  <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
+                  </svg>
+                  Imprimer le rapport
+                </button>
+                <button 
+                  onClick={() => setShowCongoReport(false)}
+                  className="p-2 bg-slate-200 hover:bg-slate-300 rounded-full text-slate-600 transition-colors"
+                >
+                  <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12" />
+                  </svg>
+                </button>
+              </div>
+            </div>
+
+            <div className="p-10 max-h-[80vh] overflow-y-auto text-slate-900 bg-white" id="congo-report-print">
+              {/* En-tête du document (Simple & Pro) */}
+              <div className="text-center mb-10 pb-6 border-b-2 border-[#005e26]/10">
+                <h3 className="text-2xl font-black text-[#005e26] uppercase tracking-widest mb-1">Rapport de Chapitre</h3>
+                <p className="text-slate-500 font-bold uppercase text-xs tracking-tighter">République du Congo • Edition 2026</p>
+                <div className="mt-4 flex justify-center gap-8 text-sm">
+                  <div className="text-slate-600">
+                    <span className="font-bold">Date:</span> {new Date().toLocaleDateString('fr-FR')}
+                  </div>
+                  <div className="text-slate-600">
+                    <span className="font-bold">Total Inscrits:</span> {congoData.inscriptions.length}
+                  </div>
+                </div>
+              </div>
+
+              {/* Résumé Statistique (Vert) */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-12">
+                <div className="bg-emerald-50 rounded-2xl p-6 border border-emerald-100 flex justify-between items-center">
+                  <div>
+                    <p className="text-emerald-800 text-xs font-bold uppercase mb-1">Pass Officiels</p>
+                    <p className="text-4xl font-black text-[#005e26]">
+                      {congoData.inscriptions.filter(i => i.pass_type === 'officiel').length}
+                    </p>
+                  </div>
+                  <div className="w-14 h-14 bg-[#005e26]/10 rounded-full flex items-center justify-center text-2xl">💰</div>
+                </div>
+                <div className="bg-slate-50 rounded-2xl p-6 border border-slate-200 flex justify-between items-center">
+                  <div>
+                    <p className="text-slate-500 text-xs font-bold uppercase mb-1">Pass Gratuits</p>
+                    <p className="text-4xl font-black text-slate-800">
+                      {congoData.inscriptions.filter(i => i.pass_type === 'gratuit').length}
+                    </p>
+                  </div>
+                  <div className="w-14 h-14 bg-slate-200 rounded-full flex items-center justify-center text-2xl">🎟️</div>
+                </div>
+              </div>
+
+              {/* Listes par chapitre */}
+              <div className="space-y-12">
+                {congoData.stats_chapitres.map((chap: any, idx: number) => (
+                  <div key={idx} className="break-inside-avoid">
+                    <div className="flex justify-between items-end border-b-2 border-[#005e26] pb-2 mb-4">
+                      <h4 className="text-xl font-black text-slate-800 flex items-center gap-2">
+                        <span className="text-[#005e26]">■</span> {chap.chapitre || 'SANS CHAPITRE'}
+                      </h4>
+                      <div className="text-xs font-bold text-slate-500 bg-slate-100 px-3 py-1 rounded-full">
+                        {chap.total} MEMBRES • {chap.nb_officiel} PAYÉS
+                      </div>
+                    </div>
+                    
+                    <div className="overflow-hidden rounded-xl border border-slate-200">
+                      <table className="w-full text-sm">
+                        <thead className="bg-slate-50 text-slate-600 font-bold border-b border-slate-200">
+                          <tr>
+                            <th className="px-6 py-3 text-left">Nom & Prénom</th>
+                            <th className="px-6 py-3 text-left">Email & Téléphone</th>
+                            <th className="px-6 py-3 text-left">Catégorie</th>
+                            <th className="px-6 py-3 text-left">Statut</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-slate-100">
+                          {congoData.inscriptions
+                            .filter(i => i.chapitre === chap.chapitre)
+                            .map((ins, iIdx) => (
+                              <tr key={iIdx} className="hover:bg-slate-50 transition-colors">
+                                <td className="px-6 py-3 text-slate-800 font-black">{ins.prenom} {ins.nom}</td>
+                                <td className="px-6 py-3 text-slate-500">
+                                  <div className="font-medium">{ins.email}</div>
+                                  <div className="text-xs">{ins.telephone_principal}</div>
+                                </td>
+                                <td className="px-6 py-3">
+                                  <span className={`px-3 py-1 rounded-full text-[10px] font-black uppercase ${ins.pass_type === 'gratuit' ? 'bg-slate-100 text-slate-600' : 'bg-emerald-100 text-emerald-800'}`}>
+                                    {ins.pass_type}
+                                  </span>
+                                </td>
+                                <td className="px-6 py-3">
+                                  <div className="flex items-center gap-2">
+                                    <div className={`w-2 h-2 rounded-full ${ins.statut_paiement === 'paye' ? 'bg-emerald-500' : 'bg-amber-500'}`}></div>
+                                    <span className="text-[10px] font-bold uppercase text-slate-600">{ins.statut_paiement}</span>
+                                  </div>
+                                </td>
+                              </tr>
+                            ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              {/* Pied de page du rapport */}
+              <div className="mt-16 pt-8 border-t border-slate-200 text-center text-slate-400 text-[10px] font-bold uppercase tracking-widest">
+                Document généré via le système de gestion AYF & CONAT 2026
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </>
   );
 };

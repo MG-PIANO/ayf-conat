@@ -6,7 +6,39 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>AYF & CONAT 2026 - Brazzaville</title>
     <script src="https://cdn.tailwindcss.com"></script>
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Playfair+Display:wght@700;900&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Inter:wght@400;500;600&family=Playfair+Display:wght@700;900&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet" />
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        "primary": "#005e26",
+                        "primary-container": "#007a33",
+                        "on-primary": "#ffffff",
+                        "secondary": "#705d00",
+                        "surface": "#f8f9ff",
+                        "surface-container": "#e5eeff",
+                        "surface-container-highest": "#d3e4fe",
+                        "outline-variant": "#becabb",
+                        "on-surface": "#0b1c30",
+                        "on-surface-variant": "#3f4a3e"
+                    },
+                    spacing: {
+                        "margin-x": "2rem",
+                        "stack-md": "1.5rem",
+                        "stack-lg": "3rem",
+                        "gutter": "1.5rem",
+                        "container-max": "1280px"
+                    },
+                    fontFamily: {
+                        "plus-jakarta": ["Plus Jakarta Sans", "sans-serif"],
+                        "inter": ["Inter", "sans-serif"]
+                    }
+                }
+            }
+        }
+    </script>
     <style>
         body {
             font-family: 'Plus Jakarta Sans', sans-serif;
@@ -14,12 +46,31 @@
         .font-serif {
             font-family: 'Playfair Display', serif;
         }
+        .premium-shadow {
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.05), 0 8px 10px -6px rgba(0, 0, 0, 0.05);
+        }
+        .interactive-shadow:hover {
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+            transform: translateY(-2px);
+        }
         @keyframes float {
             0%, 100% { transform: translateY(0); }
             50% { transform: translateY(-10px); }
         }
         .float-animation {
             animation: float 3s ease-in-out infinite;
+        }
+        @media print {
+            body { background: white !important; color: black !important; }
+            .no-print { display: none !important; }
+            #root > *:not(#congo-report-print) { display: none !important; }
+            #congo-report-print { display: block !important; width: 100% !important; margin: 0 !important; padding: 20px !important; }
+            .bg-slate-900 { background: white !important; border: none !important; }
+            .text-white { color: black !important; }
+            .text-slate-400, .text-slate-500 { color: #666 !important; }
+            .border-white\/5, .border-white\/10 { border-color: #eee !important; }
+            .bg-slate-800\/50, .bg-slate-800\/30, .bg-white\/5 { background: #f9f9f9 !important; }
+            .shadow-2xl, .shadow-lg { box-shadow: none !important; }
         }
     </style>
 <script type="importmap">
